@@ -92,6 +92,18 @@ var power_cd := 0.0
 var _regen := 0.0
 var _poise_t := 0.0
 var _regen_time := 0.0
+var trail_main: MeshInstance3D
+var trail_off: MeshInstance3D
+var _idle_t := 0.0
+var _bank := 0.0
+var _pitch := 0.0
+var _prev_facing := 0.0
+var _prev_hv := 0.0
+var _step_pos := 0.0
+var head_look: SkeletonModifier3D
+const MODEL_SCALE := 0.78
+
+var scripted := false   # a cinematic (finisher) is driving the hero
 
 func _ready() -> void:
 	var col := CollisionShape3D.new()
@@ -105,13 +117,24 @@ func _ready() -> void:
 	add_child(visual)
 	model = load("res://assets/characters/Knight.glb").instantiate()
 	visual.add_child(model)
-	model.scale = Vector3.ONE * 0.78
+	model.scale = Vector3.ONE * MODEL_SCALE
 	ap = model.find_child("AnimationPlayer", true, false)
 	skeleton = model.find_child("Skeleton3D", true, false)
-	for n in ["Idle", "2H_Melee_Idle", "Running_A", "Running_B", "Walking_A", "Walking_Backwards", "Running_Strafe_Left", "Running_Strafe_Right", "Blocking", "Jump_Idle", "2H_Melee_Attack_Spinning", "Spellcasting"]:
+	# KayKit Adventurers 2.0 clips (same Rig_Medium skeleton): a long-stride sprint and idle fidgets
+	var root_node: Node = ap.get_node(ap.root_node)
+	ap.add_animation_library("kk2", Locomotion.kit_library(str(root_node.get_path_to(skeleton)), ["Running_B", "Idle_B", "Idle_A"]))
+	for n in ["Idle", "2H_Melee_Idle", "Running_A", "Running_B", "Walking_A", "Walking_Backwards", "Running_Strafe_Left", "Running_Strafe_Right", "Blocking", "Jump_Idle", "2H_Melee_Attack_Spinning", "Spellcasting", "kk2/Running_B"]:
 		var a := ap.get_animation(n)
 		if a:
 			a.loop_mode = Animation.LOOP_LINEAR
+	Toon.add_blob(self, 0.55)
+	head_look = load("res://scripts/head_look.gd").new()
+	skeleton.add_child(head_look)
+	var trail_script: Script = load("res://scripts/weapon_trail.gd")
+	trail_main = trail_script.new()
+	trail_off = trail_script.new()
+	add_child(trail_main)
+	add_child(trail_off)
 	floor_snap_length = 0.4
 	floor_max_angle = deg_to_rad(50)
 
@@ -125,7 +148,7 @@ func setup_from_save() -> void:
 	apply_cosmetic(str(Save.get_value("skin", "steel")), bool(Save.get_value("helmet", true)))
 
 func _recalc_stats() -> void:
-	max_hp = (100.0 + (level - 1) * 15.0) * (1.0 + 0.1 * Shop.rank("vitality"))
+	max_hp = (125.0 + (level - 1) * 18.0) * (1.0 + 0.1 * Shop.rank("vitality"))
 	max_stamina = (100.0 + (level - 1) * 8.0) * (1.0 + 0.1 * Shop.rank("endurance"))
 
 ## Re-reads shop upgrades (call after buying something mid-level).
@@ -151,7 +174,7 @@ func weapon_level(id: String) -> int:
 	return Shop.weapon_level(id)
 
 func damage_mult() -> float:
-	return (1.0 + (level - 1) * 0.07) * Shop.weapon_power(weapon_id) * (1.0 + 0.07 * Shop.rank("might"))
+	return 1.25 * (1.0 + (level - 1) * 0.07) * Shop.weapon_power(weapon_id) * (1.0 + 0.07 * Shop.rank("might"))
 
 func equip(id: String) -> void:
 	if not WEAPONS.has(id):
@@ -170,8 +193,27 @@ func equip(id: String) -> void:
 		staff_node = load(w["attach"]).instantiate()
 		slot.add_child(staff_node)
 	_apply_weapon_tier()
+	_bind_trails()
 	Save.set_value("weapon", id)
 	combo_index = 0
+
+## The blade trails follow whatever is in each hand (sword, greatsword, twin blades, staff tip).
+func _bind_trails() -> void:
+	if not trail_main:
+		return
+	var col: Color = w["color"]
+	var main_node: Node3D = staff_node
+	var off_node: Node3D = null
+	for n in w["meshes"]:
+		var m := model.find_child(n, true, false)
+		if m == null or n.ends_with("Shield"):
+			continue
+		if n == "1H_Sword_Offhand":
+			off_node = m
+		else:
+			main_node = m
+	trail_main.bind(main_node, col, 0.75 if staff_node else 0.3)
+	trail_off.bind(off_node, col)
 
 ## The weapon in hand takes its tier's rarity colour (and a glow from Epic up), matching the shop picture.
 func _apply_weapon_tier() -> void:
@@ -185,6 +227,13 @@ func _apply_weapon_tier() -> void:
 					for i in g.mesh.get_surface_count():
 						g.set_surface_override_material(i, null)
 	if t <= 1:
+		# plain weapons share the hero's toon shading and outline
+		for n in ALL_MESH_WEAPONS:
+			var m := model.find_child(n, true, false)
+			if m:
+				Toon.apply(m, "hero_weapon")
+		if staff_node:
+			Toon.apply(staff_node, "hero_weapon")
 		return
 	for n in w["meshes"]:
 		var m := model.find_child(n, true, false)
@@ -203,11 +252,8 @@ func apply_cosmetic(skin: String, helmet: bool) -> void:
 	for m in model.find_children("Knight_*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
-			var base := mi.mesh.surface_get_material(i)
-			if base is StandardMaterial3D:
-				var d: StandardMaterial3D = base.duplicate()
-				d.albedo_color = tint
-				mi.set_surface_override_material(i, d)
+			mi.set_surface_override_material(i, null)
+		Toon.apply(mi, "hero", tint)
 	var helm := model.find_child("Knight_Helmet", true, false)
 	if helm:
 		helm.visible = helmet
@@ -251,6 +297,13 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 20.0 * delta
 		move_and_slide()
 		return
+	if scripted:
+		velocity.x = 0
+		velocity.z = 0
+		velocity.y -= 20.0 * delta
+		move_and_slide()
+		_update_trails()
+		return
 	iframes = max(0.0, iframes - delta)
 	_poise_t -= delta
 	_tick_powers(delta)
@@ -264,7 +317,8 @@ func _physics_process(delta: float) -> void:
 		lock_target = null
 		cam.lock_target = null
 
-	var mv: Vector2 = Controls.move
+	# cutscenes lock movement too, not just the buttons
+	var mv: Vector2 = Controls.move if game.input_enabled else Vector2.ZERO
 	var dir: Vector3 = cam.right_flat() * mv.x + cam.forward_flat() * (-mv.y)
 	if dir.length() > 1.0:
 		dir = dir.normalized()
@@ -295,11 +349,68 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor() and not _was_floor and _jumping:
 		_jumping = false
+		Fx.dust(global_position, 6, 0.55, 1.4)
 		if state == S.MOVE:
 			_anim("Jump_Land", 0.05, 1.5)
 	_was_floor = is_on_floor()
+	_update_trails()
+	_update_posture(delta)
+	_update_gaze()
 	if global_position.y < -20:
 		global_position = game.respawn_point
+
+## Trails only draw while a blow is in the air (wind-up to follow-through) and during arts.
+func _update_trails() -> void:
+	var on := false
+	if state == S.ART:
+		on = true
+	elif state == S.ATTACK and action_len > 0.0:
+		var t := action_time / action_len
+		on = t > hit_frac - 0.32 and t < hit_frac + 0.22
+	trail_main.active = on
+	trail_off.active = on and weapon_id == "dual"
+
+## The Warden's eyes and head follow the fight: the lock target, else the nearest foe
+## in front, else whatever can be used close by (chest, stall, shrine).
+func _update_gaze() -> void:
+	if not head_look:
+		return
+	var best: Node3D = lock_target
+	if best == null:
+		var best_d := 9.0
+		for e in game.enemies:
+			if not e.alive or not e.visible:
+				continue
+			var to: Vector3 = e.global_position - global_position
+			var d := to.length()
+			if d < best_d and forward().dot(to / max(d, 0.01)) > -0.2:
+				best_d = d
+				best = e
+	if best:
+		head_look.target = best.global_position + Vector3(0, 1.1 * float(best.get("scale_factor") if best.get("scale_factor") != null else 1.0), 0)
+		head_look.has_target = alive
+	elif interact_target and interact_target is Node3D:
+		head_look.target = (interact_target as Node3D).global_position + Vector3(0, 0.6, 0)
+		head_look.has_target = alive
+	else:
+		head_look.has_target = false
+
+## Lean into turns and tip forward when accelerating; settle upright otherwise.
+func _update_posture(delta: float) -> void:
+	var hv := Vector2(velocity.x, velocity.z).length()
+	var bank_target := 0.0
+	var pitch_target := 0.0
+	if state == S.MOVE and is_on_floor() and not blocking and delta > 0.0:
+		var yaw_rate := angle_difference(_prev_facing, facing) / delta
+		bank_target = clamp(-yaw_rate * 0.05 * clamp(hv / 5.2, 0.0, 1.4), -0.24, 0.24)
+		var accel := (hv - _prev_hv) / delta
+		pitch_target = clamp(accel * 0.01, -0.06, 0.1) + (0.07 if hv > 6.5 else 0.0)
+	_bank = lerp(_bank, bank_target, min(1.0, delta * 9.0))
+	_pitch = lerp(_pitch, pitch_target, min(1.0, delta * 7.0))
+	visual.rotation.x = _pitch
+	visual.rotation.z = _bank
+	_prev_facing = facing
+	_prev_hv = hv
 
 func _handle_buttons(dir: Vector3) -> void:
 	if Controls.consume("lock"):
@@ -386,22 +497,67 @@ func _state_move(delta: float, dir: Vector3) -> void:
 		return
 	if ap.current_animation == "Jump_Land" and ap.is_playing():
 		return
-	if mag < 0.05:
-		_anim(w["idle"], 0.2)
-	elif lock_target and not sprint:
-		var local := dir.rotated(Vector3.UP, -facing)
+	# clip and playback rate follow the real ground speed, so the feet plant instead of skating
+	var hv := Vector2(velocity.x, velocity.z).length()
+	if mag < 0.05 and hv < 0.6:
+		_idle_anim(delta)
+		return
+	_idle_t = 0.0
+	var clip := "Running_A"
+	var rate := 1.0
+	if lock_target and not sprint:
+		var local := Vector3(velocity.x, 0, velocity.z).rotated(Vector3.UP, -facing)
 		if abs(local.x) > abs(local.z):
-			_anim("Running_Strafe_Right" if local.x < 0 else "Running_Strafe_Left", 0.15)
+			clip = "Running_Strafe_Right" if local.x < 0 else "Running_Strafe_Left"
+			rate = Locomotion.rate(clip, hv, MODEL_SCALE)
 		elif local.z < 0:
-			_anim("Walking_Backwards", 0.15, 1.3)
+			# backpedal: the jog cycle played in reverse keeps the feet honest
+			clip = "Running_B"
+			rate = -Locomotion.rate(clip, hv, MODEL_SCALE, 0.7, 1.8)
 		else:
-			_anim("Running_A", 0.15)
-	elif speed < 3.0:
-		_anim("Walking_A", 0.2, 1.1)
-	elif sprint:
-		_anim("Running_B", 0.15, 1.15)
+			rate = Locomotion.rate(clip, hv, MODEL_SCALE)
+	elif sprint and ap.has_animation("kk2/Running_B"):
+		clip = "kk2/Running_B"
+		rate = Locomotion.rate(clip, hv, MODEL_SCALE, 0.8, 1.6)
+	elif hv < 1.1:
+		clip = "Walking_A"
+		rate = Locomotion.rate(clip, hv, MODEL_SCALE, 0.7, 2.0)
+	elif hv < 3.6:
+		clip = "Running_B"
+		rate = Locomotion.rate(clip, hv, MODEL_SCALE, 0.8, 1.8)
 	else:
-		_anim("Running_A", 0.15)
+		rate = Locomotion.rate(clip, hv, MODEL_SCALE, 0.9, 1.85)
+	_anim(clip, 0.18, rate)
+	_footfall_dust(hv)
+
+## Idle stance, with an occasional fidget from the 2.0 kit when standing still a while.
+func _idle_anim(delta: float) -> void:
+	_idle_t += delta
+	if ap.current_animation == "kk2/Idle_B" and ap.is_playing():
+		return
+	if w["idle"] == "Idle" and _idle_t > 7.0 and ap.has_animation("kk2/Idle_B"):
+		_idle_t = -randf_range(3.0, 7.0)
+		_anim("kk2/Idle_B", 0.35, 1.0, true)
+		return
+	_anim(w["idle"], 0.2)
+
+## A puff of dust each time a foot comes down at a run (twice per loop).
+func _footfall_dust(hv: float) -> void:
+	var wading := Terrain.wet(Vector2(global_position.x, global_position.z))
+	if hv < (1.0 if wading else 4.0) or not ap.is_playing():
+		_step_pos = 0.0
+		return
+	var a := ap.get_animation(ap.current_animation)
+	if a == null or a.length <= 0.0:
+		return
+	var ph := fposmod(ap.current_animation_position / a.length * 2.0, 1.0)
+	if ph < _step_pos:
+		Sfx.play("step")
+		if Terrain.wet(Vector2(global_position.x, global_position.z)):
+			Fx.splash(global_position - forward() * 0.1, 0.8 if hv < 6.0 else 1.1)
+		else:
+			Fx.dust(global_position - forward() * 0.2, 2, 0.34, 0.5, Color(0.62, 0.58, 0.52, 0.22))
+	_step_pos = ph
 
 # ---------------- attacks ----------------
 
@@ -500,7 +656,7 @@ func _resolve_hit() -> void:
 	if not is_heavy:
 		base *= w["combo"][combo_index % w["combo"].size()][2]
 	base *= damage_mult()
-	if w.get("ranged", false):
+	if w.get("ranged", false) and titan_time <= 0.0:
 		var tgt := _best_target(24.0)
 		if is_heavy:
 			for i in 3:
@@ -511,13 +667,20 @@ func _resolve_hit() -> void:
 		Sfx.play("magic")
 		return
 	var tilt: float = 0.0 if is_heavy else w["combo"][combo_index % w["combo"].size()][3]
+	if titan_time > 0.0:
+		_titan_hit(base, tilt)
+		return
+	# heavy overhead blows crack the ground in front of the hero
+	if is_heavy and not w["heavy"][0].contains("Spin") and not String(w.get("kind", "")).contains("Staff"):
+		Fx.quake(global_position + forward() * min(1.6, w["reach"] * 0.7), 2.3, Color(1.0, 0.75, 0.4), 0.55)
 	var arc: float = w["arc"]
 	if is_heavy and w["heavy"][0].contains("Spin"):
 		arc = 360.0
 	Fx.slash(global_position + Vector3(0, 1.05, 0), facing, w["reach"] * 0.95, tilt, col, combo_index % 2 == 1)
 	if arc >= 360.0:
 		Fx.slash(global_position + Vector3(0, 1.0, 0), facing + PI, w["reach"] * 0.95, 0.0, col)
-	melee_sweep(w["reach"], arc, base, is_heavy)
+	if melee_sweep(w["reach"], arc, base, is_heavy) > 0:
+		_maybe_thunder(is_heavy, combo_index % w["combo"].size() == w["combo"].size() - 1)
 
 func melee_sweep(reach: float, arc: float, dmg: float, heavy: bool) -> int:
 	var hits := 0
@@ -537,7 +700,14 @@ func melee_sweep(reach: float, arc: float, dmg: float, heavy: bool) -> int:
 		var result: String = e.take_damage(amount, global_position, heavy, amount * (1.6 if heavy else 1.0), crit)
 		if result != "blocked":
 			on_hit_landed(e, amount)
+		var at: Vector3 = e.global_position + Vector3(0, 1.0 * e.scale_factor, 0) - to.normalized() * e.body_radius * 0.8
+		Fx.impact(at, Color(1.0, 0.85, 0.6) if result != "blocked" else Color(0.8, 0.85, 1.0), heavy or crit)
 		hits += 1
+	# the same blow hits the scenery: chop trees, crack rocks, cut bushes, smash crates
+	if game.world and game.world.destruct:
+		var props: int = game.world.destruct.strike(global_position, fwd, reach, arc, 6 if titan_time > 0.0 else (2 if heavy else 1))
+		if props > 0 and hits == 0:
+			Fx.hit_stop(0.025, 0.4)
 	if hits > 0:
 		if heavy:
 			Fx.hit_stop(0.06, 0.1)
@@ -588,6 +758,7 @@ func _try_dodge(dir: Vector3) -> void:
 	state = S.DODGE
 	action_time = 0.5
 	iframes = 0.38
+	Fx.dust(global_position, 7, 0.6, 1.6)
 	Sfx.play("dodge")
 	if cam and cam.has_method("punch"):
 		cam.punch(3.0)
@@ -632,6 +803,16 @@ func _try_art() -> void:
 		"dual":
 			action_time = 1.1
 			_anim("Dualwield_Melee_Attack_Slice", 0.05, 2.2, true)
+	# every art opens with a beat: power drawn in, a flash of light, a short slow-down
+	var col: Color = w["color"]
+	Fx.charge(global_position + Vector3(0, 0.2, 0), col, 30, 1.6, 0.4)
+	Fx.flash(global_position + Vector3(0, 1.2, 0), col, 2.2, 0.16)
+	Fx.ring(global_position, 2.4, 0.2, Color(col, 0.9))
+	Fx.light_flash(global_position + Vector3(0, 1.5, 0), col, 5.0, 0.45, 8.0)
+	Fx.slow_mo(0.2, 0.45)
+	if cam and cam.has_method("punch"):
+		cam.punch(-7.0)
+	Fx.shake(0.5, 0.2)
 	Sfx.play("nova")
 	game.show_toast(w["art"].to_upper())
 
@@ -645,6 +826,9 @@ func _state_art(delta: float, dir: Vector3) -> void:
 				velocity.x = forward().x * 22.0
 				velocity.z = forward().z * 22.0
 				iframes = 0.2
+				if int(art_tick * 60.0) % 4 == 0:
+					Fx.dust(global_position, 4, 0.55, 1.0)
+					Fx.streaks(global_position + Vector3(0, 1.0, 0), w["color"], 4, 4.0, 0.7)
 			else:
 				velocity.x = 0
 				velocity.z = 0
@@ -652,6 +836,11 @@ func _state_art(delta: float, dir: Vector3) -> void:
 					art_hits = 1
 					Fx.slash(global_position + Vector3(0, 1.05, 0), facing, 3.6, 0.0, Color(1, 0.95, 0.6))
 					Fx.slash(global_position + Vector3(0, 1.05, 0), facing + PI, 3.6, 0.0, Color(1, 0.95, 0.6))
+					Fx.slash(global_position + Vector3(0, 1.2, 0), facing + PI * 0.5, 3.2, 1.0, Color(1, 0.9, 0.5))
+					Fx.blast(global_position, Color(1.0, 0.88, 0.5), 4.2)
+					Fx.quake(global_position, 4.0, Color(1.0, 0.8, 0.4), 0.9)
+					Fx.hit_stop(0.09, 0.05)
+					Fx.shake(1.1, 0.3)
 					melee_sweep(3.6, 360.0, 62.0 * dm, true)
 		"greatsword":
 			velocity.x = dir.x * 2.5
@@ -659,15 +848,24 @@ func _state_art(delta: float, dir: Vector3) -> void:
 			if art_tick >= 0.25 * (art_hits + 1):
 				art_hits += 1
 				Fx.slash(global_position + Vector3(0, 1.0, 0), facing + art_hits * 2.1, 3.2, 0.0, w["color"])
+				Fx.dust(global_position, 5, 0.8, 2.4)
+				Fx.streaks(global_position + Vector3(0, 0.9, 0), w["color"], 8, 9.0, 0.6)
+				if art_hits % 3 == 0:
+					Fx.shockwave(global_position, 3.4, w["color"])
+					Fx.debris(global_position, 6, 6.0)
+					Fx.shake(0.5, 0.15)
 				melee_sweep(3.2, 360.0, 19.0 * dm, art_hits % 3 == 0)
 		"staff":
 			velocity.x = 0
 			velocity.z = 0
+			if art_tick < 0.5 and int(art_tick * 60.0) % 9 == 0:
+				Fx.charge(global_position + Vector3(0, 0.1, 0), Color(0.45, 0.8, 1.0), 14, 2.4, 0.45)
 			if art_tick >= 0.55 and art_hits == 0:
 				art_hits = 1
-				Fx.shockwave(global_position, 7.0, Color(0.4, 0.8, 1.0))
+				Fx.blast(global_position, Color(0.45, 0.8, 1.0), 7.0)
 				Fx.sparks(global_position + Vector3(0, 1, 0), Color(0.5, 0.85, 1.0), 40, 9.0, 0.3)
-				Fx.shake(1.0, 0.35)
+				Fx.slow_mo(0.18, 0.4)
+				Fx.shake(1.2, 0.35)
 				for e in game.enemies:
 					if e.alive and e.global_position.distance_to(global_position) < 7.0 + e.body_radius:
 						e.take_damage(72.0 * dm, global_position, true, 200.0)
@@ -686,11 +884,185 @@ func _state_art(delta: float, dir: Vector3) -> void:
 				var names := ["Dualwield_Melee_Attack_Chop", "Dualwield_Melee_Attack_Stab", "Dualwield_Melee_Attack_Slice"]
 				_anim(names[art_hits % 3], 0.03, 2.4, true)
 				Fx.slash(global_position + Vector3(0, 1.05, 0), facing, 2.6, randf_range(-1.4, 1.4), w["color"], art_hits % 2 == 0)
+				Fx.streaks(global_position + Vector3(0, 1.0, 0) + forward() * 1.0, w["color"], 6, 8.0, 0.5)
+				if art_hits == 5:
+					# the storm ends on a crossing double cut
+					Fx.slash(global_position + Vector3(0, 1.1, 0), facing, 3.0, 1.1, Color(1, 1, 0.85))
+					Fx.slash(global_position + Vector3(0, 1.1, 0), facing, 3.0, -1.1, Color(1, 1, 0.85), true)
+					Fx.blast(global_position + forward() * 1.2, w["color"], 3.6)
+					Fx.quake(global_position + forward() * 1.2, 3.6, w["color"], 0.9)
+					Fx.hit_stop(0.08, 0.05)
 				melee_sweep(2.6, 140.0, 17.0 * dm, art_hits == 5)
 	if action_time <= 0.0:
 		state = S.MOVE
 
 # ---------------- powers (bought in the shop) ----------------
+
+## Thor strike: now and then a hit calls a bolt down from the sky onto the enemy struck,
+## with a blinding flash, a thunderclap and cracked ground. More likely on heavy blows
+## and combo finishers; never more than once every 2.5 seconds.
+var _thunder_cd := 0.0
+func _maybe_thunder(heavy: bool, finisher: bool) -> void:
+	if _thunder_cd > 0.0:
+		return
+	var chance := 0.12 + (0.3 if heavy else 0.0) + (0.2 if finisher else 0.0)
+	if titan_time > 0.0:
+		chance += 0.15
+	if randf() > chance:
+		return
+	var tgt: Node3D = null
+	var best := 1e9
+	for e in game.enemies:
+		if e.alive:
+			var d: float = e.global_position.distance_to(global_position + forward() * 1.5)
+			if d < 4.5 and d < best:
+				best = d
+				tgt = e
+	if tgt == null:
+		return
+	_thunder_cd = 2.5
+	var spot: Vector3 = tgt.global_position
+	Fx.thunder_strike(spot, 1.0)
+	Fx.stars(spot + Vector3(0, 1.2, 0), 8, 6.0, 0.4)
+	tgt.take_damage(40.0 * damage_mult(), spot + Vector3(0, 5, 0), true, 120.0, true)
+	for e in game.enemies:
+		if e != tgt and e.alive and e.global_position.distance_to(spot) < 2.6:
+			e.take_damage(18.0 * damage_mult(), spot, false, 40.0)
+
+## Titan Blade: a transformation. Time slows, the screen darkens behind a cut-in banner,
+## the hero raises their weapon and it grows into a giant sword of light that they hold
+## for TITAN_TIME seconds: every swing becomes a huge sweeping cut, heavy blows crack the
+## ground, and the power ends with a final spinning slash.
+const TITAN_TIME := 9.0
+var titan_time := 0.0
+var titan_blade: Node3D
+
+func _titan_blade(_pm: float, col: Color) -> void:
+	if titan_time > 0.0:
+		titan_time = TITAN_TIME
+		return
+	action_time = 1.1
+	iframes = 1.6
+	velocity = Vector3.ZERO
+	_anim("Spellcast_Raise" if ap.has_animation("Spellcast_Raise") else "Use_Item", 0.05, 0.9, true)
+	game.power_freeze(1.6)
+	Sfx.play("power")
+	# grow the blade in the sword hand
+	for n in ALL_MESH_WEAPONS:
+		var m := model.find_child(n, true, false)
+		if m:
+			m.visible = false
+	if staff_node:
+		staff_node.visible = false
+	var slot := model.find_child("handslot_r", true, false)
+	titan_blade = _titan_mesh(col)
+	slot.add_child(titan_blade)
+	var k: float = 0.5 / max(0.001, slot.global_transform.basis.get_scale().x)
+	titan_blade.scale = Vector3.ONE * k * 0.05
+	var tw := titan_blade.create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_interval(0.25)
+	tw.tween_property(titan_blade, "scale", Vector3.ONE * k, 0.45).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	# stars burst and then hang in the frozen air around the hero
+	Fx.stars(global_position + Vector3(0, 1.8, 0), 16, 5.0, 0.5)
+	if trail_main:
+		trail_main.bind(titan_blade, col, 0.12)
+	titan_time = TITAN_TIME + 1.6
+	# the transformation ends with a full spin cut around the hero
+	get_tree().create_timer(1.65, true, false, true).timeout.connect(func():
+		if alive and titan_time > 0.0:
+			_titan_spin())
+
+func _titan_spin() -> void:
+	var col: Color = Shop.POWERS["titan"]["color"]
+	_anim("2H_Melee_Attack_Spin", 0.05, 1.5, true)
+	state = S.ITEM
+	action_time = 0.55
+	Fx.slash(global_position + Vector3(0, 1.1, 0), facing, 5.8, 0.0, col)
+	Fx.slash(global_position + Vector3(0, 1.1, 0), facing + PI, 5.8, 0.0, col)
+	Fx.shockwave(global_position, 6.0, col)
+	Fx.stars(global_position + Vector3(0, 1.0, 0), 18, 8.0, 0.5)
+	Fx.shake(1.0, 0.35)
+	Sfx.play("swing")
+	melee_sweep(5.8, 360.0, w["heavy_dmg"] * damage_mult() * 1.6, true)
+
+## Titan swings: the normal combo, but with a huge reach and arc, stars on every hit.
+func _titan_hit(base: float, tilt: float) -> void:
+	var col: Color = Shop.POWERS["titan"]["color"]
+	var reach := 5.4
+	var arc := 360.0 if is_heavy else 210.0
+	var mirror := combo_index % 2 == 1
+	Fx.slash(global_position + Vector3(0, 1.1, 0), facing, reach, tilt, col, mirror)
+	Fx.slash(global_position + Vector3(0, 1.0, 0), facing, reach * 0.75, tilt, Color(1, 1, 0.92), mirror)
+	if is_heavy:
+		Fx.slash(global_position + Vector3(0, 1.0, 0), facing + PI, reach, 0.0, col)
+		Fx.quake(global_position + forward() * 3.0, 4.8, col, 1.25)
+	else:
+		Fx.streaks(global_position + Vector3(0, 1.1, 0) + forward() * 2.0, col, 10, 11.0, 0.7)
+		Fx.shake(0.55, 0.18)
+	var hits := melee_sweep(reach, arc, base * 1.9, true)
+	if hits > 0:
+		_maybe_thunder(is_heavy, combo_index % 3 == 2)
+		Fx.stars(global_position + Vector3(0, 1.2, 0) + forward() * 2.5, 4 + hits * 3, 7.0, 0.45)
+		Fx.hit_stop(0.07, 0.04)
+
+func _titan_tick(delta: float) -> void:
+	if titan_time <= 0.0:
+		return
+	titan_time -= delta
+	game.hud.titan_bar(min(1.0, titan_time / TITAN_TIME))
+	if titan_time <= 0.0 or not alive:
+		titan_time = 0.0
+		game.hud.titan_bar(0.0)
+		if is_instance_valid(titan_blade):
+			Fx.stars(titan_blade.global_position + Vector3(0, 1.0, 0), 14, 5.0, 0.4)
+			Fx.flash(titan_blade.global_position + Vector3(0, 1.0, 0), Shop.POWERS["titan"]["color"], 1.6, 0.18)
+			var b := titan_blade
+			var tw := b.create_tween()
+			tw.tween_property(b, "scale", b.scale * Vector3(0.02, 1.1, 0.02), 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			tw.tween_callback(func():
+				b.queue_free()
+				equip(weapon_id))
+		titan_blade = null
+
+const TITAN_MODEL := "res://assets/weapons/titan_dawnbreaker.glb"
+var _titan_aura: Shader
+## The Dawnbreaker (modelled in Blender, tools/blender_swords.py): hilt at the origin,
+## blade along +Y. A soft additive halo and a warm light make it read as a sword of light.
+func _titan_mesh(col: Color) -> Node3D:
+	var root: Node3D = load(TITAN_MODEL).instantiate()
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if _titan_aura == null:
+		_titan_aura = Shader.new()
+		_titan_aura.code = """shader_type spatial;
+render_mode unshaded, blend_add, cull_back, depth_draw_never;
+uniform vec4 glow : source_color;
+void fragment() {
+	float f = pow(1.0 - abs(dot(NORMAL, VIEW)), 2.2);
+	ALBEDO = glow.rgb * 1.6;
+	ALPHA = f * 0.45;
+}"""
+	var aura := CapsuleMesh.new()
+	aura.radius = 0.75
+	aura.height = 7.6
+	var am := ShaderMaterial.new()
+	am.shader = _titan_aura
+	am.set_shader_parameter("glow", col)
+	aura.material = am
+	var ai := MeshInstance3D.new()
+	ai.mesh = aura
+	ai.position = Vector3(0, 4.1, 0)
+	ai.scale = Vector3(1.0, 1.0, 0.35)
+	ai.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ai)
+	var light := OmniLight3D.new()
+	light.light_color = col
+	light.light_energy = 3.0
+	light.omni_range = 8.0
+	light.position = Vector3(0, 3.5, 0)
+	root.add_child(light)
+	return root
 
 func _try_power() -> bool:
 	var id := Shop.equipped_power()
@@ -713,6 +1085,8 @@ func _try_power() -> bool:
 	if cam and cam.has_method("punch"):
 		cam.punch(-3.0)
 	match id:
+		"titan":
+			_titan_blade(pm, col)
 		"lightning":
 			var targets: Array = game.enemies.filter(func(e): return e.alive and e.global_position.distance_to(global_position) < 14.0)
 			targets.sort_custom(func(a, b): return a.global_position.distance_to(global_position) < b.global_position.distance_to(global_position))
@@ -722,12 +1096,11 @@ func _try_power() -> bool:
 				var tgt: Node3D = e
 				get_tree().create_timer(0.12 * n).timeout.connect(func():
 					if is_instance_valid(tgt) and tgt.alive:
-						Fx.lightning(tgt.global_position)
+						Fx.thunder_strike(tgt.global_position, 1.0 if n == 1 else 0.6)
 						tgt.take_damage(48.0 * pm, tgt.global_position + Vector3(0, 0, 0.1), true, 80.0, true)
 						tgt.stagger(0.8))
 			if n == 0:
-				Fx.lightning(global_position + forward() * 4.0)
-			Sfx.play("lightning")
+				Fx.thunder_strike(global_position + forward() * 4.0, 1.0)
 			Fx.shake(0.8, 0.3)
 		"frost":
 			Fx.shockwave(global_position, 6.5, col)
@@ -741,29 +1114,34 @@ func _try_power() -> bool:
 		"heal":
 			_regen = max_hp * 0.35 * Shop.power_mult(id) / 3.0
 			_regen_time = 3.0
-			Fx.sparks(global_position + Vector3(0, 1.0, 0), col, 40, 3.0, 0.3)
+			Fx.heal_plus(global_position + Vector3(0, 1.0, 0), 14, 1.2)
 			Fx.ring(global_position, 2.5, 0.4, Color(col, 0.7))
 			Sfx.play("heal")
 		"meteor":
 			var tgt := _best_target(16.0)
 			var spot: Vector3 = tgt.global_position if tgt else global_position + forward() * 6.0
 			Fx.meteor(spot, 0.9, func():
-				Fx.shockwave(spot, 5.5, col)
-				Fx.shake(1.6, 0.5)
+				Fx.quake(spot, 5.5, col, 1.3)
 				Sfx.play("slam")
 				for e in game.enemies:
 					if e.alive and e.global_position.distance_to(spot) < 5.5 + e.body_radius:
 						e.take_damage(110.0 * pm, spot, true, 250.0, true)
 						e.knockback((e.global_position - spot).normalized() * 10.0))
 			Sfx.play("power")
-	game.show_toast(Shop.POWERS[id]["name"].to_upper())
+	if id != "titan":
+		game.show_toast(Shop.POWERS[id]["name"].to_upper())
 	return true
 
 func _tick_powers(delta: float) -> void:
 	power_cd = max(0.0, power_cd - delta)
+	_titan_tick(delta)
+	_thunder_cd -= delta
 	if _regen_time > 0.0 and alive:
+		var before := _regen_time
 		_regen_time -= delta
 		hp = min(max_hp, hp + _regen * delta)
+		if fmod(before, 0.75) < fmod(_regen_time, 0.75):
+			Fx.heal_plus(global_position + Vector3(0, 1.0, 0), 4, 0.7)
 
 # ---------------- items, weapons, lock ----------------
 
@@ -790,8 +1168,8 @@ func drink_potion() -> void:
 		if alive:
 			var heal := max_hp * (0.45 + 0.05 * Shop.rank("satchel"))
 			hp = min(max_hp, hp + heal)
-			Fx.number(global_position + Vector3(0, 2.1, 0), "+%d" % int(heal), Color(0.4, 1.0, 0.5), true)
-			Fx.sparks(global_position + Vector3(0, 1.0, 0), Color(0.4, 1.0, 0.5), 20, 2.5, 0.25)
+			Fx.heal_plus(global_position + Vector3(0, 1.0, 0), 10)
+			Fx.sparks(global_position + Vector3(0, 1.0, 0), Color(0.4, 1.0, 0.5), 14, 2.5, 0.2)
 			Sfx.play("pickup"))
 
 func _cycle_weapon() -> void:
@@ -871,7 +1249,7 @@ func take_damage(amount: float, from: Vector3, attacker: Node, unblockable := fa
 			game.second_wind_used = true
 			hp = max_hp * 0.3
 			iframes = 1.2
-			game.show_toast("SECOND WIND")
+			Fx.heal_plus(global_position + Vector3(0, 1.0, 0), 12, 1.0)
 			return "hit"
 		_die()
 		return "killed"

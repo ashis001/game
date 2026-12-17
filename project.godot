@@ -5,7 +5,7 @@ config_version=5
 [application]
 
 config/name="Realm of Shadows"
-run/main_scene="res://scenes/Main.tscn"
+run/main_scene="res://scenes/Story.tscn"
 config/icon="res://icon.png"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 
@@ -13,6 +13,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 
 Save="*res://scripts/save.gd"
 Sfx="*res://scripts/sfx.gd"
+Music="*res://scripts/music.gd"
 Controls="*res://scripts/controls.gd"
 Settings="*res://scripts/settings.gd"
 Shop="*res://scripts/economy.gd"
@@ -39,7 +40,10 @@ common/physics_interpolation=true
 [rendering]
 
 renderer/rendering_method="forward_plus"
-renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.android="mobile"
+renderer/rendering_method.ios="mobile"
+rendering_device/driver.ios="metal"
+rendering_device/fallback_to_opengl3=true
 anti_aliasing/quality/msaa_3d=1
 anti_aliasing/quality/use_taa=false
 anti_aliasing/quality/screen_space_aa=1

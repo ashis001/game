@@ -1,4 +1,5 @@
 extends CharacterBody3D
+const FIRE := preload("res://scripts/fire.gd")
 ## Skeleton enemies (minion / rogue / warrior / mage, optional elite) and the
 ## boss "Varkhul, the Hollow King". Telegraphed attacks, blocking, poise,
 ## stagger, dodges, ranged casting and a three-phase boss pattern.
@@ -9,8 +10,16 @@ const TYPES := {
 	"minion": {
 		"name": "Hollow Minion", "model": "Skeleton_Minion", "hp": 45.0, "speed": 3.3, "dmg": 9.0,
 		"reach": 1.7, "cd": 1.5, "poise": 18.0, "xp": 12, "coins": Vector2i(2, 5),
-		"attacks": [["Unarmed_Melee_Attack_Punch_A", 0.42], ["Unarmed_Melee_Attack_Punch_B", 0.42], ["Unarmed_Melee_Attack_Kick", 0.45]],
-		"idle": "Unarmed_Idle", "run": "Walking_D_Skeletons", "run_speed": 1.5,
+		"right": "Skeleton_Blade",
+		"attacks": [["1H_Melee_Attack_Slice_Diagonal", 0.42], ["1H_Melee_Attack_Chop", 0.45], ["1H_Melee_Attack_Slice_Horizontal", 0.4]],
+		"idle": "Idle_Combat", "run": "Walking_D_Skeletons", "run_speed": 1.5,
+	},
+	"pyro": {
+		"name": "Cinder Thrower", "model": "Skeleton_Rogue", "hp": 50.0, "speed": 3.2, "dmg": 12.0,
+		"reach": 11.0, "cd": 2.6, "poise": 20.0, "xp": 20, "coins": Vector2i(3, 8),
+		"ranged": true, "thrower": true, "torch": true,
+		"attacks": [["Throw", 0.5]],
+		"idle": "Idle_Combat", "run": "Running_C", "run_speed": 1.0,
 	},
 	"rogue": {
 		"name": "Bone Stalker", "model": "Skeleton_Rogue", "hp": 60.0, "speed": 5.4, "dmg": 11.0,
@@ -44,19 +53,19 @@ const TYPES := {
 ## Boss roster: one full boss per level, cycling. Each changes model, weapons,
 ## colours and which special moves it uses.
 const BOSSES := {
-	"colossus": {"name": "Oskar, the Bone Colossus", "title": "Warden of the Emerald Hollow", "model": "Skeleton_Warrior",
+	"colossus": {"name": "Oskar, the Bone Colossus", "title": "Warden of the {land}", "model": "Skeleton_Warrior",
 		"right": "Skeleton_Axe", "left": "Skeleton_Shield_Large_A", "shield": true, "tint": Color(0.85, 0.75, 0.6), "aura": Color(1.0, 0.55, 0.2),
 		"hp": 0.7, "speed": 3.2, "specials": ["leap", "spin", "summon"], "summon": "minion"},
-	"lich": {"name": "Morwen, the Ash Lich", "title": "Keeper of the Ember Wood", "model": "Skeleton_Mage",
+	"lich": {"name": "Morwen, the Ash Lich", "title": "Keeper of the {land}", "model": "Skeleton_Mage",
 		"right": "Skeleton_Staff", "tint": Color(0.7, 0.55, 0.9), "aura": Color(0.7, 0.3, 1.0),
 		"hp": 0.75, "speed": 3.0, "specials": ["barrage", "nova", "blink", "summon"], "summon": "mage"},
-	"varkhul": {"name": "Varkhul, the Hollow King", "title": "Lord of the Hollow", "model": "Skeleton_Warrior",
+	"varkhul": {"name": "Varkhul, the Hollow King", "title": "Lord of the {land}", "model": "Skeleton_Warrior",
 		"right": "Skeleton_Axe", "left": "Skeleton_Shield_Large_A", "shield": true, "tint": Color(0.55, 0.5, 0.6), "aura": Color(1.0, 0.25, 0.1),
 		"hp": 1.0, "speed": 3.6, "specials": ["leap", "spin", "summon"], "summon": "minion"},
-	"stalker": {"name": "Sythe, the Night Stalker", "title": "Hunter of Gloomveil", "model": "Skeleton_Rogue",
+	"stalker": {"name": "Sythe, the Night Stalker", "title": "Hunter of {land}", "model": "Skeleton_Rogue",
 		"right": "Skeleton_Blade", "left": "Skeleton_Blade", "tint": Color(0.45, 0.5, 0.65), "aura": Color(0.3, 0.6, 1.0),
 		"hp": 0.8, "speed": 5.2, "specials": ["blink", "spin", "summon"], "summon": "rogue"},
-	"tyrant": {"name": "Gorrak, the Frost Tyrant", "title": "Ruler of Frostpine Reach", "model": "Skeleton_Warrior",
+	"tyrant": {"name": "Gorrak, the Frost Tyrant", "title": "Ruler of {land}", "model": "Skeleton_Warrior",
 		"right": "Skeleton_Axe", "left": "Skeleton_Shield_Large_A", "shield": true, "tint": Color(0.7, 0.85, 1.0), "aura": Color(0.5, 0.85, 1.0),
 		"hp": 1.1, "speed": 3.4, "specials": ["leap", "nova", "spin", "summon"], "summon": "warrior"},
 }
@@ -112,6 +121,8 @@ var shield_node: Node3D
 var aura: OmniLight3D
 var boss_id := ""
 var boss_title := ""
+var cine_hold := false
+var finishing := false   # held still while the hero's finisher plays   # boss stays put during its intro cutscene
 var slow_time := 0.0
 
 func setup(kind: String, is_elite := false, variant := "") -> void:
@@ -132,7 +143,7 @@ func setup(kind: String, is_elite := false, variant := "") -> void:
 			t.erase("left")
 		t["hp"] = t["hp"] * bc["hp"]
 		t["speed"] = bc["speed"]
-		boss_title = bc["title"]
+		boss_title = (bc["title"] as String).replace("{land}", Terrain.biome["name"])
 	display_name = t["name"]
 	max_hp = t["hp"]
 	dmg = t["dmg"]
@@ -165,7 +176,7 @@ func _ready() -> void:
 	visual.add_child(model)
 	model.scale = Vector3.ONE * 0.78 * scale_factor
 	ap = model.find_child("AnimationPlayer", true, false)
-	for n in [t["idle"], t["run"], "Idle", "Walking_A", "Walking_B", "Running_C", "Walking_D_Skeletons", "Idle_Combat", "Unarmed_Idle", "2H_Melee_Attack_Spinning", "Idle_B", "Blocking"]:
+	for n in [t["idle"], t["run"], "Idle", "Walking_A", "Walking_B", "Running_A", "Running_B", "Running_C", "Walking_D_Skeletons", "Idle_Combat", "Unarmed_Idle", "2H_Melee_Attack_Spinning", "Idle_B", "Blocking"]:
 		var a := ap.get_animation(n)
 		if a:
 			a.loop_mode = Animation.LOOP_LINEAR
@@ -174,6 +185,8 @@ func _ready() -> void:
 		_attach(skel, "handslot.r", t["right"])
 	if t.has("left"):
 		shield_node = _attach(skel, "handslot.l", t["left"])
+	if t.get("torch", false):
+		_attach_torch(skel)
 	_overlay = StandardMaterial3D.new()
 	_overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -186,20 +199,31 @@ func _ready() -> void:
 		eye = Color(1.0, 0.25, 0.1)
 	if type == "mage":
 		eye = Color(0.75, 0.35, 1.0)
+	if type == "pyro":
+		eye = Color(1.0, 0.5, 0.1)
+		if not elite:
+			tint = Color(1.0, 0.78, 0.62)
 	if is_boss:
 		tint = BOSSES[boss_id]["tint"]
 		eye = BOSSES[boss_id]["aura"]
+	# every skeleton's eyes glow (soft for rank and file, hot for elites, mages and bosses)
+	_eye_base = 6.0 if eye.a > 0.0 else 2.2
+	if eye.a <= 0.0:
+		eye = Color(1.0, 0.78, 0.42)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		mi.material_overlay = _overlay
-		if mi.name.ends_with("Eyes") and eye.a > 0.0:
-			mi.material_override = Fx.glow_material(eye, 6.0)
-		elif tint != Color.WHITE:
-			for i in mi.mesh.get_surface_count():
-				var base: Material = mi.mesh.surface_get_material(i)
-				if base is StandardMaterial3D:
-					var d: StandardMaterial3D = base.duplicate()
-					d.albedo_color = tint
-					mi.set_surface_override_material(i, d)
+		if mi.name.ends_with("Eyes"):
+			if _eye_mat == null:
+				_eye_mat = Fx.glow_material(eye, _eye_base)
+			mi.material_override = _eye_mat
+	# stylized shading, rim light and ink outline (weapons and shields included)
+	Toon.apply(model, "boss" if is_boss else "enemy", tint)
+	Toon.add_blob(self, 0.5 * scale_factor)
+	head_look = load("res://scripts/head_look.gd").new()
+	head_look.max_yaw = deg_to_rad(55.0)
+	var sk_for_look: Skeleton3D = model.find_child("Skeleton3D", true, false)
+	if sk_for_look:
+		sk_for_look.add_child(head_look)
 	if is_boss:
 		aura = OmniLight3D.new()
 		aura.light_color = BOSSES[boss_id]["aura"]
@@ -225,6 +249,28 @@ func _ready() -> void:
 	cooldown = randf_range(0.6, 1.4)
 	_strafe = 1.0 if randf() < 0.5 else -1.0
 
+## A burning torch in the right hand (Cinder Throwers).
+func _attach_torch(skel: Skeleton3D) -> void:
+	if skel == null or skel.find_bone("handslot.r") < 0:
+		return
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = "handslot.r"
+	skel.add_child(ba)
+	var stick := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.06
+	cm.bottom_radius = 0.045
+	cm.height = 0.7
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.32, 0.2, 0.12)
+	cm.material = m
+	stick.mesh = cm
+	stick.position.y = 0.2
+	ba.add_child(stick)
+	var f: Node3D = FIRE.new().setup(0.75, true, 1.6)
+	f.position.y = 0.52
+	ba.add_child(f)
+
 func _attach(skel: Skeleton3D, bone: String, item: String) -> Node3D:
 	if skel == null or skel.find_bone(bone) < 0:
 		return null
@@ -235,9 +281,32 @@ func _attach(skel: Skeleton3D, bone: String, item: String) -> Node3D:
 	ba.add_child(n)
 	return n
 
+## Each type's own gait (a shamble, a stalk) is used while it moves slowly; faster than
+## that clip can stride, it breaks into this run. Both are rate-matched in _sync_locomotion.
+const FAST_CLIP := {"Walking_D_Skeletons": "Running_C", "Walking_B": "Running_B", "Walking_A": "Running_A"}
+
+var head_look: SkeletonModifier3D
+var _eye_mat: StandardMaterial3D
+var _eye_base := 2.2
+var _eye_flare := 0.0
+var _eye_t := randf() * 10.0
+
+## Head tracks the hero once roused; eyes pulse slowly and flare when an attack winds up.
+func _update_eyes(delta: float, p: Node3D, dist: float) -> void:
+	if head_look:
+		head_look.has_target = state != S.DEAD and state != S.DORMANT and (aggro or dist < 12.0) and dist < 18.0
+		head_look.target = p.global_position + Vector3(0, 1.0, 0)
+	if _eye_mat:
+		_eye_t += delta
+		_eye_flare = max(0.0, _eye_flare - delta * 2.2)
+		_eye_mat.emission_energy_multiplier = _eye_base * (0.85 + 0.15 * sin(_eye_t * 2.6)) + _eye_flare * 14.0
+
 func _anim(n: String, blend := 0.15, spd := 1.0, restart := false) -> void:
 	if not ap.has_animation(n):
 		n = "Idle"
+	# already in this gait's faster run: keep it (speed is set from velocity after moving)
+	if not restart and n == t["run"] and ap.current_animation == FAST_CLIP.get(n, n):
+		return
 	if ap.current_animation == n and not restart:
 		ap.speed_scale = spd
 		return
@@ -266,7 +335,7 @@ func _physics_process(delta: float) -> void:
 	if _flash > 0.0:
 		_flash -= delta
 		_overlay.albedo_color.a = clamp(_flash * 3.0, 0.0, 0.32)
-	if state == S.DEAD:
+	if state == S.DEAD or finishing:
 		return
 	var p: Node3D = game.player
 	var to_p := p.global_position - global_position
@@ -274,6 +343,7 @@ func _physics_process(delta: float) -> void:
 	var dist := to_p.length()
 	if dist > 42.0 and not is_boss:
 		return
+	_update_eyes(delta, p, dist)
 	var tick := delta
 	if slow_time > 0.0:
 		slow_time -= delta
@@ -355,8 +425,31 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 20.0 * delta
 	if special != "leap":
 		move_and_slide()
+	_sync_locomotion()
 	if global_position.y < -20:
 		global_position = home
+
+func _sync_locomotion() -> void:
+	if (state != S.CHASE and state != S.RETURN) or slow_time > 0.0:
+		return
+	var walk: String = t["run"]
+	var fast: String = FAST_CLIP.get(walk, walk)
+	if not ap.has_animation(fast):
+		fast = walk
+	var cur := ap.current_animation
+	if cur != walk and cur != fast:
+		return
+	var hv := Vector2(velocity.x - knock.x, velocity.z - knock.z).length()
+	var ms := 0.78 * scale_factor
+	var clip := walk
+	var walk_ref: float = Locomotion.CLIP_SPEED.get(walk, 0.0) * ms
+	# hysteresis: break into a run above 1.9x the gait's stride, drop back below 1.5x
+	var limit := 1.5 if cur == fast and fast != walk else 1.9
+	if fast != walk and walk_ref > 0.0 and hv / walk_ref > limit:
+		clip = fast
+	if clip != cur:
+		ap.play(clip, 0.2)
+	ap.speed_scale = Locomotion.rate(clip, hv, ms, 0.55, 1.9)
 
 func _set_aggro() -> void:
 	if state == S.DEAD or state == S.DORMANT:
@@ -431,6 +524,7 @@ func _start_attack(name_override := "", frac := -1.0, spd := 0.9) -> void:
 	hit_done = false
 	state = S.ATTACK
 	_anim(cur_attack, 0.1, spd, true)
+	_eye_flare = 1.0
 	# telegraph glint so mobile players can read the attack
 	var glint_pos := global_position + Vector3(0, 1.6 * scale_factor, 0) + forward() * 0.4 * scale_factor
 	Fx.sparks(glint_pos, Color(1.0, 0.35, 0.2) if not t.get("ranged", false) else Color(0.8, 0.4, 1.0), 10, 1.5, 0.35 * scale_factor)
@@ -442,7 +536,9 @@ func _attack_update(delta: float, to_p: Vector3, dist: float) -> void:
 		_face(to_p, delta, 5.0)
 	if not hit_done and f >= hit_frac:
 		hit_done = true
-		if t.get("ranged", false):
+		if t.get("thrower", false):
+			_throw_fire()
+		elif t.get("ranged", false):
 			_cast_bolt()
 		else:
 			_melee_hit(t["reach"] + 0.4 * scale_factor, 80.0, dmg, false)
@@ -461,6 +557,62 @@ func _melee_hit(reach: float, arc: float, amount: float, unblockable: bool) -> v
 	if arc < 360.0 and rad_to_deg(forward().angle_to(to.normalized())) > arc * 0.5:
 		return
 	p.take_damage(amount, global_position, self, unblockable)
+
+## Cinder Thrower: a fireball lobbed in an arc at where the hero is heading; it bursts on
+## the ground and leaves a patch of fire that burns anyone standing in it.
+func _throw_fire() -> void:
+	var p: Node3D = game.player
+	var from := global_position + Vector3(0, 1.7 * scale_factor, 0) + forward() * 0.5
+	var target: Vector3 = p.global_position + p.velocity * 0.45
+	target.y = p.global_position.y
+	var ball := Node3D.new()
+	game.add_child(ball)
+	ball.global_position = from
+	var core := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.17
+	sm.height = 0.34
+	var cm := StandardMaterial3D.new()
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cm.albedo_color = Color(1.0, 0.75, 0.3)
+	cm.emission_enabled = true
+	cm.emission = Color(1.0, 0.45, 0.1)
+	cm.emission_energy_multiplier = 4.0
+	sm.material = cm
+	core.mesh = sm
+	ball.add_child(core)
+	var fl: Node3D = FIRE.new().setup(0.5, true, 1.6)
+	fl.position.y = -0.15
+	ball.add_child(fl)
+	var dur: float = clamp(from.distance_to(target) / 10.0, 0.55, 1.15)
+	var dmg_now := dmg
+	var tw := ball.create_tween()
+	tw.tween_method(func(k: float): ball.global_position = from.lerp(target, k) + Vector3(0, sin(k * PI) * 2.4, 0), 0.0, 1.0, dur)
+	tw.tween_callback(func():
+		ball.queue_free()
+		_fire_burst(game, target, dmg_now))
+	Sfx.play("swing")
+
+static func _fire_burst(g: Node, at: Vector3, amount: float) -> void:
+	Fx.quake(at, 1.7, Color(1.0, 0.5, 0.15), 0.45)
+	Fx.sparks(at + Vector3(0, 0.3, 0), Color(1.0, 0.55, 0.15), 22, 5.0, 0.2)
+	Fx.light_flash(at + Vector3(0, 1.0, 0), Color(1.0, 0.5, 0.15), 4.0, 0.25, 7.0)
+	Sfx.play("hit_heavy")
+	var p: Node3D = g.player
+	if p.alive and p.global_position.distance_to(at) < 1.8:
+		p.take_damage(amount, at, null)
+	# the ground keeps burning for a few seconds
+	var patch: Node3D = FIRE.new().setup(0.75, true, 1.8)
+	g.add_child(patch)
+	patch.global_position = at
+	for i in 6:
+		g.get_tree().create_timer(0.5 + i * 0.5).timeout.connect(func():
+			if is_instance_valid(p) and p.alive and p.global_position.distance_to(at) < 1.3:
+				p.take_damage(amount * 0.25, at, null, true))
+	var fade := patch.create_tween()
+	fade.tween_interval(3.2)
+	fade.tween_property(patch, "scale", Vector3(0.05, 0.05, 0.05), 0.6)
+	fade.tween_callback(patch.queue_free)
 
 func _cast_bolt(spread := 0.0, col := Color(0.75, 0.3, 1.0)) -> void:
 	var b: Node3D = load("res://scripts/projectile.gd").new()
@@ -481,6 +633,8 @@ func _cast_bolt(spread := 0.0, col := Color(0.75, 0.3, 1.0)) -> void:
 func take_damage(amount: float, src: Vector3, heavy := false, poise := 0.0, crit := false) -> String:
 	if not alive or state == S.DORMANT:
 		return "none"
+	if finishing and not game.finisher_striking:
+		return "none"   # held for the finisher: only its scripted blows land
 	_set_aggro()
 	bar_time = 4.0
 	var to_src := src - global_position
@@ -508,6 +662,11 @@ func take_damage(amount: float, src: Vector3, heavy := false, poise := 0.0, crit
 	if state == S.VULNERABLE:
 		amount *= 2.0
 		crit = true
+	# a blow that would end this enemy hands over to a cinematic finisher instead
+	if not finishing and hp - amount <= (max_hp * 0.1 if is_boss else 0.0) and game.wants_finisher(self):
+		amount = max(0.0, hp - max(1.0, max_hp * 0.04))
+		finishing = true
+		game.start_finisher.call_deferred(self)
 	hp -= amount
 	_flash = 0.12
 	var col := Color(1, 0.95, 0.85) if not crit else Color(1.0, 0.75, 0.2)
@@ -550,6 +709,11 @@ func knockback(v: Vector3) -> void:
 	knock = Vector3(v.x, 0, v.z)
 
 func _die() -> void:
+	if head_look:
+		head_look.has_target = false
+	if _eye_mat:
+		var tw_eye := create_tween()
+		tw_eye.tween_property(_eye_mat, "emission_energy_multiplier", 0.0, 0.8)
 	alive = false
 	hp = 0.0
 	state = S.DEAD
@@ -557,13 +721,74 @@ func _die() -> void:
 	_anim("Death_C_Skeletons" if ap.has_animation("Death_C_Skeletons") else "Death_A", 0.08, 1.0, true)
 	Sfx.play("death")
 	Fx.sparks(global_position + Vector3(0, 1.0 * scale_factor, 0), Color(0.8, 0.85, 1.0), 18, 3.0, 0.2)
+	Fx.stars(global_position + Vector3(0, 1.0 * scale_factor, 0), 30 if is_boss else 8, 9.0 if is_boss else 6.0, 0.7 if is_boss else 0.42)
+	Fx.star_pop(global_position + Vector3(0, 1.2 * scale_factor, 0), Color(1.8, 1.6, 0.5), 3.0 if is_boss else 1.3)
 	died.emit(self)
+	# once the body has fallen, a rift opens exactly under it and swallows it straight down,
+	# then closes
+	var lie := 1.1 if not is_boss else 4.0
+	var sink := 0.8 if not is_boss else 1.6
 	var tw := create_tween()
-	tw.tween_interval(2.2 if not is_boss else 5.0)
-	tw.tween_property(self, "global_position", global_position - Vector3(0, 2.0 * scale_factor, 0), 1.6)
+	tw.tween_interval(lie)
+	tw.tween_callback(func():
+		var at := lying_center()
+		var rad := 1.0 * scale_factor + 0.25
+		var col := Color(0.62, 0.22, 1.0) if not is_boss else Color(1.0, 0.3, 0.12)
+		Fx.ground_portal(at, rad, col, sink + 0.15)
+		Sfx.play("magic"))
+	tw.tween_interval(0.4)
+	tw.tween_property(self, "global_position", global_position - Vector3(0, 2.2 * scale_factor, 0), sink).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(queue_free)
 
 # ---------------- boss ----------------
+
+## Where the model's body actually stands (centre of its meshes), which can differ from the
+## node origin when a model's pivot is off-centre.
+func body_center() -> Vector3:
+	var box := AABB()
+	var first := true
+	for n in visual.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var b: AABB = mi.global_transform * mi.get_aabb()
+		if first:
+			box = b
+			first = false
+		else:
+			box = box.merge(b)
+	if first:
+		return visual.global_position
+	var c := box.get_center()
+	return Vector3(c.x, visual.global_position.y, c.z)
+
+## Where the fallen body actually lies: the middle of the torso (hips to chest) from the
+## animated skeleton, at the height of the floor the enemy stood on.
+func lying_center() -> Vector3:
+	var sk: Skeleton3D = model.find_child("Skeleton3D", true, false) if model else null
+	var c := body_center()
+	if sk:
+		var pts: Array[Vector3] = []
+		for b in ["hips", "spine", "chest", "head"]:
+			var i := sk.find_bone(b)
+			if i >= 0:
+				pts.append(sk.global_transform * sk.get_bone_global_pose(i).origin)
+		if not pts.is_empty():
+			var sum := Vector3.ZERO
+			for q in pts:
+				sum += q
+			c = sum / pts.size()
+	return Vector3(c.x, global_position.y, c.z)
+
+## Boss entrance: a big rift tears open and the boss rises up out of it.
+func rise_from_portal(time := 1.8) -> void:
+	visual.visible = true
+	if aura:
+		aura.visible = true
+	var base_y := visual.position.y
+	visual.position.y = base_y - 5.0 * scale_factor
+	var tw := create_tween()
+	tw.tween_property(visual, "position:y", base_y, time).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func wake() -> void:
 	state = S.SPECIAL
@@ -664,6 +889,12 @@ func _special_update(delta: float, to_p: Vector3, _dist: float) -> Vector3:
 	special_tick += delta
 	match special:
 		"awaken":
+			if cine_hold:
+				# the boss holds its ground and faces the hero while its intro plays
+				if special_tick > 2.6 and special_tick - delta <= 2.6:
+					_anim("Idle_B" if ap.has_animation("Idle_B") else "Idle_A", 0.3, 0.7, true)
+				_face(to_p, delta, 3.0)
+				return Vector3.ZERO
 			if special_tick > 2.6:
 				special = ""
 				state = S.CHASE
@@ -698,9 +929,8 @@ func _special_update(delta: float, to_p: Vector3, _dist: float) -> Vector3:
 			_face(special_target - leap_from, delta, 10.0)
 			if k >= 1.0 and special_hits == 0:
 				special_hits = 1
-				Fx.shockwave(global_position, 4.2, Color(1.0, 0.45, 0.2))
+				Fx.quake(global_position, 4.6, Color(1.0, 0.45, 0.2), 1.2)
 				Fx.sparks(global_position + Vector3(0, 0.3, 0), Color(1.0, 0.6, 0.3), 36, 8.0, 0.3)
-				Fx.shake(1.4, 0.4)
 				Sfx.play("slam")
 				_melee_hit(3.8, 360.0, dmg * 1.35, false)
 			if special_tick > dur + 0.8:

@@ -402,6 +402,10 @@ func _icon(kind: String, c: Vector2, u: float, col: Color) -> void:
 		"pause":
 			_ci.draw_rect(Rect2(c + Vector2(-u * 0.5, -u * 0.6), Vector2(u * 0.32, u * 1.2)), col)
 			_ci.draw_rect(Rect2(c + Vector2(u * 0.18, -u * 0.6), Vector2(u * 0.32, u * 1.2)), col)
+		"pw_titan":
+			_ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -u), c + Vector2(u * 0.2, -u * 0.72), c + Vector2(u * 0.2, u * 0.35), c + Vector2(-u * 0.2, u * 0.35), c + Vector2(-u * 0.2, -u * 0.72)]), col)
+			_ci.draw_rect(Rect2(c + Vector2(-u * 0.55, u * 0.35), Vector2(u * 1.1, u * 0.16)), col)
+			_ci.draw_rect(Rect2(c + Vector2(-u * 0.09, u * 0.51), Vector2(u * 0.18, u * 0.42)), col)
 		"pw_lightning", "pw_none":
 			var pts := PackedVector2Array([c + Vector2(u * 0.15, -u), c + Vector2(-u * 0.5, u * 0.1), c + Vector2(-u * 0.02, u * 0.1), c + Vector2(-u * 0.2, u), c + Vector2(u * 0.55, -u * 0.15), c + Vector2(u * 0.05, -u * 0.15)])
 			_ci.draw_colored_polygon(pts, col if kind != "pw_none" else Color(col, 0.35))

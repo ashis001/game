@@ -123,8 +123,8 @@ func _ready() -> void:
 	sub_label.set_anchors_preset(Control.PRESET_CENTER)
 	sub_label.offset_left = -600
 	sub_label.offset_right = 600
-	sub_label.offset_top = -20
-	sub_label.offset_bottom = 20
+	sub_label.offset_top = -150
+	sub_label.offset_bottom = -112
 	sub_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub_label.modulate.a = 0.0
 	root.add_child(sub_label)
@@ -321,15 +321,9 @@ func _draw_hud() -> void:
 		_bar(bp, Vector2(bw, 16), boss.hp / boss.max_hp, Color(0.75, 0.1, 0.12), _boss_ghost)
 		for m in [0.66, 0.33]:
 			draw_layer.draw_line(bp + Vector2(bw * m, -2), bp + Vector2(bw * m, 18), Color(0, 0, 0, 0.8), 2.0)
-	# damage vignette
-	if _flash > 0.0 or p.hp / p.max_hp < 0.3:
-		var a: float = max(_flash * 0.45, (0.3 - p.hp / p.max_hp) * (0.6 + 0.3 * sin(Time.get_ticks_msec() * 0.008)))
-		var col := Color(0.7, 0.0, 0.0, a)
-		var edge := 70.0
-		draw_layer.draw_rect(Rect2(0, 0, vs.x, edge), col)
-		draw_layer.draw_rect(Rect2(0, vs.y - edge, vs.x, edge), col)
-		draw_layer.draw_rect(Rect2(0, 0, edge, vs.y), col)
-		draw_layer.draw_rect(Rect2(vs.x - edge, 0, edge, vs.y), col)
+	# blood: a red vignette that flashes on hits, throbs with a heartbeat when health is low,
+	# and floods the screen when the hero falls
+	_update_blood(p)
 
 func _draw_objective(cam: Camera3D, wp: Vector3, vs: Vector2) -> void:
 	var d: float = wp.distance_to(game.player.global_position)
@@ -390,14 +384,133 @@ func toast(text: String, color := Color.WHITE) -> void:
 	tw.tween_property(l, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(l.queue_free)
 
+## Big storybook title: a small spaced kicker ("L A N D  1") above a chunky gold name with
+## a thick toasted outline that slams in and settles, then both fade.
 func title_card(title: String, sub: String, hold := 2.4) -> void:
 	title_label.text = title
-	sub_label.text = sub
+	title_label.add_theme_color_override("font_outline_color", Color(0.24, 0.12, 0.04))
+	title_label.add_theme_constant_override("outline_size", 18)
+	title_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	title_label.add_theme_constant_override("shadow_offset_y", 6)
+	title_label.add_theme_font_size_override("font_size", 70)
+	var spaced := ""
+	for ch in sub.to_upper():
+		spaced += ch + " "
+	sub_label.text = ("✦   " + spaced.strip_edges() + "   ✦") if sub != "" else ""
+	sub_label.add_theme_color_override("font_color", Color(1.0, 0.93, 0.78))
+	sub_label.add_theme_color_override("font_outline_color", Color(0.24, 0.12, 0.04))
+	sub_label.add_theme_constant_override("outline_size", 8)
+	title_label.pivot_offset = title_label.size * 0.5
+	title_label.scale = Vector2.ONE * 1.35
+	clear_title(true)
+	var tt: Tween = title_label.create_tween()
+	_title_tw = [tt]
+	tt.tween_property(title_label, "modulate:a", 1.0, 0.18)
+	tt.parallel().tween_property(title_label, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tt.tween_interval(hold)
+	tt.tween_property(title_label, "modulate:a", 0.0, 0.7)
+	var ts: Tween = sub_label.create_tween()
+	_title_tw.append(ts)
+	ts.tween_interval(0.15)
+	ts.tween_property(sub_label, "modulate:a", 1.0, 0.4)
+	ts.tween_interval(hold - 0.15)
+	ts.tween_property(sub_label, "modulate:a", 0.0, 0.7)
+
+var _title_tw: Array = []
+## Take the land/weapon title off screen (a finisher or cutscene is starting).
+func clear_title(instant := false) -> void:
+	for t in _title_tw:
+		if t and (t as Tween).is_valid():
+			(t as Tween).kill()
+	_title_tw.clear()
+	if instant:
+		return
 	for l in [title_label, sub_label]:
-		var tw: Tween = l.create_tween()
-		tw.tween_property(l, "modulate:a", 1.0, 0.6)
-		tw.tween_interval(hold)
-		tw.tween_property(l, "modulate:a", 0.0, 0.8)
+		if l.modulate.a > 0.0:
+			l.create_tween().tween_property(l, "modulate:a", 0.0, 0.15)
+
+var _bars: Array = []
+var _subtitle: Label
+## Cinematic letterbox: black bars slide in from the top and bottom (or back out).
+func letterbox(on: bool) -> void:
+	if _bars.is_empty():
+		for top in [true, false]:
+			var r := ColorRect.new()
+			r.color = Color(0, 0, 0, 1)
+			r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			r.anchor_left = 0.0
+			r.anchor_right = 1.0
+			r.anchor_top = 0.0 if top else 1.0
+			r.anchor_bottom = 0.0 if top else 1.0
+			r.offset_top = -90.0 if top else 0.0
+			r.offset_bottom = 0.0 if top else 90.0
+			root.add_child(r)
+			_bars.append(r)
+	for i in 2:
+		var r: ColorRect = _bars[i]
+		var tw := r.create_tween()
+		var h := 78.0 if on else 0.0
+		if i == 0:
+			tw.tween_property(r, "offset_bottom", h, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			tw.parallel().tween_property(r, "offset_top", h - 90.0, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		else:
+			tw.tween_property(r, "offset_top", -h, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			tw.parallel().tween_property(r, "offset_bottom", 90.0 - h, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+
+## Spoken line at the bottom of the screen: "SPEAKER" in gold, the words in white.
+func subtitle(speaker: String, text: String, hold := 3.0) -> void:
+	if _subtitle == null:
+		_subtitle = Label.new()
+		_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_subtitle.anchor_left = 0.12
+		_subtitle.anchor_right = 0.88
+		_subtitle.anchor_top = 1.0
+		_subtitle.anchor_bottom = 1.0
+		_subtitle.offset_top = -190.0
+		_subtitle.offset_bottom = -96.0
+		_subtitle.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		_subtitle.add_theme_font_size_override("font_size", 30)
+		_subtitle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		_subtitle.add_theme_constant_override("outline_size", 10)
+		_subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(_subtitle)
+	_subtitle.text = speaker.to_upper() + "\n" + text
+	_subtitle.modulate = Color(1, 1, 1, 0)
+	var tw := _subtitle.create_tween()
+	tw.tween_property(_subtitle, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(hold)
+	tw.tween_property(_subtitle, "modulate:a", 0.0, 0.4)
+
+var _titan_bar: ProgressBar
+## Time left on a transformation power (hidden at 0).
+func titan_bar(frac: float) -> void:
+	if _titan_bar == null:
+		_titan_bar = ProgressBar.new()
+		_titan_bar.show_percentage = false
+		_titan_bar.anchor_left = 0.5
+		_titan_bar.anchor_right = 0.5
+		_titan_bar.anchor_top = 1.0
+		_titan_bar.anchor_bottom = 1.0
+		_titan_bar.offset_left = -170.0
+		_titan_bar.offset_right = 170.0
+		_titan_bar.offset_top = -150.0
+		_titan_bar.offset_bottom = -136.0
+		_titan_bar.max_value = 1.0
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.08, 0.06, 0.12, 0.7)
+		bg.set_corner_radius_all(7)
+		bg.border_color = Color(1.0, 0.85, 0.4)
+		bg.set_border_width_all(2)
+		var fg := StyleBoxFlat.new()
+		fg.bg_color = Color(1.0, 0.82, 0.35)
+		fg.set_corner_radius_all(7)
+		_titan_bar.add_theme_stylebox_override("background", bg)
+		_titan_bar.add_theme_stylebox_override("fill", fg)
+		_titan_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hud.add_child(_titan_bar)
+	_titan_bar.visible = frac > 0.0
+	_titan_bar.value = frac
 
 # ---------------- screens ----------------
 
@@ -537,7 +650,18 @@ func show_main_menu() -> void:
 		stars += int(Save.get_value("stars_L%d" % i, 0))
 	var wallet := _label("◆ %d     ♦ %d" % [Shop.coins, Shop.gems], 22, Color(1.0, 0.88, 0.5), true)
 	v.add_child(wallet)
-	if Shop.daily_available() and OS.get_environment("RS_SMOKE") == "":
+	var story := _btn(s, "Story", func():
+		load("res://scripts/story.gd").replay = true
+		Fx.reset_time()
+		get_tree().change_scene_to_file("res://scenes/Story.tscn"))
+	story.anchor_left = 1.0
+	story.anchor_right = 1.0
+	story.offset_left = -190.0
+	story.offset_right = -40.0
+	story.offset_top = 28.0
+	story.offset_bottom = 88.0
+	# a brand new player meets the game first; the daily gift waits until they have played
+	if has_save and Shop.daily_available() and OS.get_environment("RS_SMOKE") == "":
 		show_daily.call_deferred()
 	var foot := _label("Warden Lv %d   ·   ★ %d   ·   %s" % [int(Save.get_value("level", 1)), stars, "Varkhul defeated ✓" if Save.get_value("boss_defeated", false) else "Varkhul waits every third land"], 17, Color(0.8, 0.78, 0.72), true)
 	v.add_child(foot)
@@ -639,6 +763,8 @@ func show_settings(from_menu := false) -> void:
 			_row_options(v, "Sound", ["Off", "On"], int(not Sfx.muted), func(i):
 				Sfx.muted = i == 0
 				Save.set_value("muted", Sfx.muted))
+			_row_slider(v, "Music", 0.0, 1.0, 0.05, Music.volume, "%d%%", 100.0, func(x): Music.set_volumes(x, Music.sfx_volume))
+			_row_slider(v, "Effects", 0.0, 1.0, 0.05, Music.sfx_volume, "%d%%", 100.0, func(x): Music.set_volumes(Music.volume, x))
 		"Game":
 			v.add_child(_label("Progress", 22, GOLD, true))
 			v.add_child(_note("Campaign level %d · Warden level %d" % [int(Save.get_value("campaign_level", 1)), int(Save.get_value("level", 1))]))
@@ -886,97 +1012,209 @@ func show_victory(lines: Array) -> void:
 	_btn(v, "Continue Exploring", func(): game.resume_after_victory())
 	_btn(v, "Main Menu", func(): game.return_to_menu())
 
+## Chunky rounded toon box (warm wood-brown with a gold rim and a thick bottom lip).
+func _toon_box(bg: Color, rim: Color, radius := 26, lip := 8) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = rim
+	sb.set_border_width_all(4)
+	sb.border_width_bottom = lip
+	sb.set_corner_radius_all(radius)
+	sb.content_margin_left = 22
+	sb.content_margin_right = 22
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 10
+	sb.shadow_offset = Vector2(0, 6)
+	sb.anti_aliasing = true
+	return sb
+
+func _toon_button(parent: Control, text: String, cb: Callable, main := false) -> Button:
+	var b := _btn(parent, text, cb)
+	var face := Color(1.0, 0.74, 0.2) if main else Color(0.36, 0.22, 0.12)
+	var rim := Color(0.42, 0.2, 0.05) if main else Color(0.82, 0.62, 0.3)
+	var n := _toon_box(face, rim, 30, 10)
+	var h := _toon_box(face.lightened(0.15), rim, 30, 10)
+	var pr := _toon_box(face.darkened(0.1), rim, 30, 4)
+	for k in [["normal", n], ["hover", h], ["focus", h], ["pressed", pr]]:
+		b.add_theme_stylebox_override(k[0], k[1])
+	var fc := Color(0.3, 0.13, 0.03) if main else Color(1.0, 0.92, 0.75)
+	for k in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color"]:
+		b.add_theme_color_override(k, fc)
+	b.add_theme_color_override("font_outline_color", Color(1, 0.95, 0.8, 0.0) if main else Color(0, 0, 0, 0.6))
+	b.add_theme_font_size_override("font_size", 32 if main else 20)
+	b.custom_minimum_size = Vector2(360 if main else 240, 78 if main else 52)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return b
+
+## Land cleared: the world stays in view; the land's name in storybook gold, three of the
+## game's own chunky stars pop in with bursts, a row of chips, and a big candy button.
 func show_level_complete(st: Dictionary, stars: int, bonus: int) -> void:
 	hud.visible = false
-	var s := _screen(0.6)
-	var v := _center_panel(s, 560)
-	var head := _label("LEVEL %d COMPLETE" % Terrain.level, 48, GOLD, true)
+	var s := _screen(0.28)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	s.add_child(center)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(v)
+	var kick := _label("✦   L A N D   %d   C L E A R E D   ✦" % Terrain.level, 22, Color(1.0, 0.93, 0.78), true)
+	kick.add_theme_color_override("font_outline_color", Color(0.24, 0.12, 0.04))
+	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(kick)
+	var head := _label(Terrain.biome["name"].to_upper(), 76, GOLD, true)
+	head.add_theme_color_override("font_outline_color", Color(0.24, 0.12, 0.04))
+	head.add_theme_constant_override("outline_size", 20)
+	head.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.45))
+	head.add_theme_constant_override("shadow_offset_y", 7)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
-	var sub := _label(Terrain.biome["name"] + " is cleansed", 19, Color(0.9, 0.88, 0.84), true)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(sub)
+	# stars: the middle one bigger and raised, like a crown
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 18)
+	row.add_theme_constant_override("separation", 6)
+	row.custom_minimum_size.y = 170
 	v.add_child(row)
+	var tex := Fx.kstar_texture()
 	for i in 3:
-		var star := _label("★", 72, Color(1.0, 0.82, 0.3) if i < stars else Color(0.25, 0.25, 0.28), true)
-		star.pivot_offset = Vector2(30, 45)
-		star.scale = Vector2.ZERO
-		row.add_child(star)
-		var tw := star.create_tween()
-		tw.tween_interval(0.35 + i * 0.28)
-		tw.tween_property(star, "scale", Vector2.ONE * 1.25, 0.16).set_trans(Tween.TRANS_BACK)
-		tw.tween_property(star, "scale", Vector2.ONE, 0.1)
-		if i < stars:
-			tw.tween_callback(func(): Sfx.play("coin"))
+		var big := i == 1
+		var sz := 168.0 if big else 128.0
+		var holder := Control.new()
+		holder.custom_minimum_size = Vector2(sz, 170)
+		row.add_child(holder)
+		var st_r := TextureRect.new()
+		st_r.texture = tex
+		st_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		st_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		st_r.size = Vector2(sz, sz)
+		st_r.position = Vector2(0, 0 if big else 30)
+		st_r.pivot_offset = Vector2(sz, sz) * 0.5
+		var earned := i < stars
+		st_r.modulate = Color(1.25, 0.95, 0.3) if earned else Color(0.22, 0.2, 0.26, 0.9)
+		st_r.scale = Vector2.ZERO
+		st_r.rotation = -1.2
+		holder.add_child(st_r)
+		var tw := st_r.create_tween()
+		tw.tween_interval(0.4 + i * 0.32)
+		tw.tween_property(st_r, "scale", Vector2.ONE * 1.3, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(st_r, "rotation", 0.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(st_r, "scale", Vector2.ONE, 0.12)
+		if earned:
+			tw.tween_callback(func():
+				Sfx.play("coin")
+				_star_burst(holder, st_r.position + Vector2(sz, sz) * 0.5, tex)
+				var bob := st_r.create_tween().set_loops()
+				bob.tween_property(st_r, "scale", Vector2.ONE * 1.06, 0.7).set_trans(Tween.TRANS_SINE)
+				bob.tween_property(st_r, "scale", Vector2.ONE, 0.7).set_trans(Tween.TRANS_SINE))
+	# chips: time, chests, foes, reward
 	var t := int(st["time"])
-	var par := int(240 + Terrain.level * 30)
-	var lines := [
-		["Time", "%d:%02d   (par %d:%02d)" % [t / 60, t % 60, par / 60, par % 60], t <= par],
-		["Chests", "%d / %d" % [st["chests"], st["chests_total"]], st["chests"] >= st["chests_total"]],
-		["Enemies defeated", str(st["kills"]), true],
-		["Damage taken", str(int(st["damage"])), true],
-		["Reward", "+%d ◆" % bonus, true],
-	]
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 40)
-	grid.add_theme_constant_override("v_separation", 6)
-	v.add_child(grid)
-	for l in lines:
-		grid.add_child(_label(l[0], 18, Color(0.85, 0.83, 0.78), true))
-		grid.add_child(_label(l[1], 18, Color(0.6, 1.0, 0.6) if l[2] else Color(1, 1, 1), true))
-	var nxt: Dictionary = Terrain.BIOMES[Terrain.level % Terrain.BIOMES.size()]
-	var hint := _label("Next: Level %d — %s%s" % [Terrain.level + 1, nxt["name"], "  ·  Varkhul awaits" if (Terrain.level + 1) % 3 == 0 else ""], 16, Color(0.75, 0.85, 1.0), true)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(hint)
+	var chips := HBoxContainer.new()
+	chips.alignment = BoxContainer.ALIGNMENT_CENTER
+	chips.add_theme_constant_override("separation", 14)
+	v.add_child(chips)
+	for c in [["map", "%d:%02d" % [t / 60, t % 60]], ["chest", "%d/%d" % [st["chests"], st["chests_total"]]], ["might", str(st["kills"])], ["coins", "+%d" % bonus]]:
+		var pc := PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", _toon_box(Color(0.3, 0.18, 0.09, 0.92), Color(0.85, 0.64, 0.3), 24, 6))
+		chips.add_child(pc)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 8)
+		pc.add_child(hb)
+		hb.add_child(Icons.make(c[0], 36))
+		var lv := _label(c[1], 24, Color(1.0, 0.94, 0.8), true)
+		lv.add_theme_color_override("font_outline_color", Color(0.2, 0.1, 0.03))
+		hb.add_child(lv)
+		pc.modulate.a = 0.0
+		var tc := pc.create_tween()
+		tc.tween_interval(1.5 + chips.get_child_count() * 0.08)
+		tc.tween_property(pc, "modulate:a", 1.0, 0.25)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 8
+	v.add_child(gap)
 	if Monetize.can_show("double_reward"):
-		var ad := _btn(v, "▶ Watch ad:  +%d ◆  (double reward)" % bonus, func(): pass)
-		ad.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6))
+		var ad := _toon_button(v, "▶  Double reward  +%d" % bonus, func(): pass)
 		ad.pressed.connect(func():
 			Monetize.show_rewarded("double_reward", func(ok: bool):
 				if ok:
 					Shop.coins += bonus
-					ad.text = "✓  +%d ◆ added" % bonus
+					ad.text = "✓  +%d added" % bonus
 					ad.disabled = true))
-	var nb := _btn(v, "▶  NEXT LEVEL", func(): game.next_level())
-	nb.custom_minimum_size.y = 72
-	nb.add_theme_font_size_override("font_size", 30)
-	_btn(v, "Main Menu", func():
+	_toon_button(v, "NEXT LAND  ▶", func(): game.next_level(), true)
+	_toon_button(v, "Main Menu", func():
 		Save.set_value("campaign_level", Terrain.level + 1)
 		Save.set_value("chests", [])
 		game.return_to_menu())
 
+## Little stars fly out of a big one as it lands.
+func _star_burst(parent: Control, at: Vector2, tex: Texture2D) -> void:
+	for k in 9:
+		var sp := TextureRect.new()
+		sp.texture = tex
+		sp.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		var z := randf_range(18.0, 34.0)
+		sp.size = Vector2(z, z)
+		sp.pivot_offset = sp.size * 0.5
+		sp.position = at - sp.size * 0.5
+		sp.modulate = [Color(1.3, 1.0, 0.3), Color(1.2, 0.6, 0.9), Color(0.5, 1.0, 1.3)][k % 3]
+		sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(sp)
+		var ang := TAU * k / 9.0 + randf() * 0.4
+		var tw := sp.create_tween()
+		tw.tween_property(sp, "position", sp.position + Vector2(cos(ang), sin(ang)) * randf_range(90, 150), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(sp, "rotation", randf_range(-4, 4), 0.55)
+		tw.parallel().tween_property(sp, "scale", Vector2.ZERO, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(sp.queue_free)
+
+## Fallen: the world stays visible under the blood-red flood; a cracked storybook title,
+## and candy buttons in the same style as the land-cleared screen.
 func show_defeat(arena_wave := 0) -> void:
 	hud.visible = false
-	var s := _screen(0.6)
-	var v := _center_panel(s, 520)
-	var head := _label("FALLEN", 58, Color(0.85, 0.2, 0.18), true)
+	var s := _screen(0.2)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	s.add_child(center)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(v)
+	var kick := _label(("✦   L A N D   %d   ✦" % Terrain.level) if arena_wave == 0 else "✦   W A V E   %d   ✦" % arena_wave, 22, Color(1.0, 0.85, 0.78), true)
+	kick.add_theme_color_override("font_outline_color", Color(0.2, 0.02, 0.02))
+	kick.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(kick)
+	var head := _label("FALLEN", 96, Color(0.95, 0.22, 0.16), true)
+	head.add_theme_color_override("font_outline_color", Color(0.18, 0.02, 0.02))
+	head.add_theme_constant_override("outline_size", 22)
+	head.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.55))
+	head.add_theme_constant_override("shadow_offset_y", 8)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
-	var msg := "The shadows claim you... for now." if arena_wave == 0 else "You survived to wave %d." % arena_wave
-	var sub := _label(msg, 19, Color(0.9, 0.88, 0.84), true)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(sub)
+	head.pivot_offset = Vector2(260, 60)
+	head.scale = Vector2.ONE * 1.6
+	head.modulate.a = 0.0
+	var th := head.create_tween()
+	th.tween_interval(0.3)
+	th.tween_property(head, "modulate:a", 1.0, 0.15)
+	th.parallel().tween_property(head, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	th.tween_callback(func(): Fx.shake(0.4, 0.25))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 18
+	v.add_child(gap)
 	if arena_wave == 0:
 		if not game.revived:
 			if Monetize.can_show("revive"):
-				var ad := _btn(v, "▶  Revive here  (watch ad)", func():
+				_toon_button(v, "▶  Rise again", func():
 					Monetize.show_rewarded("revive", func(ok: bool):
 						if ok:
-							game.revive()))
-				ad.custom_minimum_size.y = 70
-				ad.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6))
-			var gb := _btn(v, "Revive here  (♦ %d)" % Shop.GEM_ITEMS["revive"], func():
+							game.revive()), true)
+			var gb := _toon_button(v, "Rise again   ♦ %d" % Shop.GEM_ITEMS["revive"], func():
 				if Shop.spend(Shop.GEM_ITEMS["revive"], true):
-					game.revive(), Shop.gems < Shop.GEM_ITEMS["revive"])
-			gb.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
-		_btn(v, "Restart level", func(): game.respawn())
+					game.revive(), not Monetize.can_show("revive"))
+			gb.disabled = Shop.gems < Shop.GEM_ITEMS["revive"]
+		_toon_button(v, "Restart land", func(): game.respawn())
 	else:
-		_btn(v, "Try Again", func(): game.start_mode("arena"))
-	_btn(v, "Main Menu", func(): game.return_to_menu())
+		_toon_button(v, "Try again", func(): game.start_mode("arena"), true)
+	_toon_button(v, "Main Menu", func(): game.return_to_menu())
 
 ## Out of potions and coins mid-fight: the game pauses and offers a free potion for an ad,
 ## or a jump into the shop. Closing either returns straight to the fight.
@@ -1542,3 +1780,71 @@ func show_hud() -> void:
 	close_screen()
 	hud.visible = true
 	touch.reset()
+
+
+# ---------------- blood screen ----------------
+
+var _blood: TextureRect
+var _blood_a := 0.0
+var _blood_fill: ColorRect
+var _beat_t := 0.0
+
+static func _blood_tex() -> ImageTexture:
+	var S := 256
+	var n := FastNoiseLite.new()
+	n.frequency = 0.035
+	n.fractal_octaves = 4
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	for y in S:
+		for x in S:
+			var u := (x - S * 0.5) / (S * 0.5)
+			var v := (y - S * 0.5) / (S * 0.5)
+			var ang := atan2(v, u)
+			var d := sqrt(u * u * 0.85 + v * v)
+			# ragged, streaky edge: noise around the rim, sharper drips at the corners
+			var rag := n.get_noise_2d(cos(ang) * 60.0, sin(ang) * 60.0) * 0.22 + n.get_noise_2d(x, y) * 0.08
+			var a := clampf((d - 0.62 - rag) / 0.45, 0.0, 1.0)
+			a = a * a * (3.0 - 2.0 * a)
+			var shade := 0.55 + n.get_noise_2d(x * 2.0, y * 2.0) * 0.25
+			img.set_pixel(x, y, Color(0.55 * shade + 0.1, 0.0, 0.02, a))
+	return ImageTexture.create_from_image(img)
+
+func _update_blood(p: Node) -> void:
+	if _blood == null:
+		_blood = TextureRect.new()
+		_blood.texture = _blood_tex()
+		_blood.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_blood.stretch_mode = TextureRect.STRETCH_SCALE
+		_blood.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_blood.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(_blood)
+		_blood.move_to_front()
+	var dt := get_process_delta_time()
+	var frac: float = p.hp / p.max_hp
+	# red only when the hero is close to death (under 15% health), or dead
+	const LOW := 0.15
+	var want: float = _flash * 1.4 if frac < LOW else 0.0
+	if not p.alive:
+		want = 1.0
+	elif frac < LOW:
+		# heartbeat: two quick throbs, a rest; faster the closer to death
+		var rate := lerpf(1.4, 0.7, clampf(1.0 - frac / LOW, 0.0, 1.0))
+		_beat_t += dt
+		if _beat_t >= rate:
+			_beat_t = 0.0
+		var ph := _beat_t / rate
+		var beat := exp(-pow((ph - 0.05) * 14.0, 2.0)) + 0.7 * exp(-pow((ph - 0.22) * 14.0, 2.0))
+		want = max(want, (0.5 + 0.35 * (1.0 - frac / LOW)) * (0.75 + 0.35 * beat))
+	_blood_a = lerpf(_blood_a, want, clampf(dt * (14.0 if want > _blood_a else 4.0), 0.0, 1.0))
+	_blood.modulate.a = _blood_a
+	_blood.visible = _blood_a > 0.01
+	# on death the whole frame floods dark red behind the vignette
+	if _blood_fill == null:
+		_blood_fill = ColorRect.new()
+		_blood_fill.color = Color(0.35, 0.0, 0.02, 0.0)
+		_blood_fill.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_blood_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(_blood_fill)
+		_blood_fill.move_to_front()
+		_blood.move_to_front()
+	_blood_fill.color.a = move_toward(_blood_fill.color.a, 0.0 if p.alive else 0.5, dt * 0.8)

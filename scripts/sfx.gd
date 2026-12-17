@@ -13,17 +13,35 @@ const SFX_DIR := "res://assets/sfx/"
 
 var players: Array[AudioStreamPlayer] = []
 var muted := false
-var _rng := RandomNumberGenerator.new()
+var _rng := RandomNumberGenerator.new()    # main thread only (voice and pitch picks)
+var _srng := RandomNumberGenerator.new()   # synthesis only; guarded by _synth_lock
+var _synth_lock := Mutex.new()
+var _warm_task := -1
+var _stop_warm := false
 var _cache := {}          # kind -> Array[AudioStream]
 var _last_play := {}      # kind -> msec, to stop machine-gun stacking
 
 ## loudness per sound (dB)
 const VOL := {
+	"wood_chop": -4.0, "tree_fall": -2.0, "rock_break": -3.0, "crystal_break": -4.0, "bush_cut": -8.0, "wood_break": -4.0,
 	"swing": -9.0, "swing_heavy": -6.0, "hit": -3.0, "hit_heavy": -1.0, "block": -5.0, "parry": -4.0,
 	"hurt": -4.0, "magic": -7.0, "nova": -4.0, "pickup": -10.0, "coin": -9.0, "chest": -5.0, "level": -5.0,
 	"roar": -2.0, "slam": -1.0, "death": -6.0, "dodge": -9.0, "ui": -12.0, "buy": -6.0, "victory": -5.0,
-	"defeat": -5.0, "power": -4.0, "lightning": -3.0, "frost": -5.0, "heal": -7.0, "portal": -6.0, "step": -18.0,
+	"defeat": -5.0, "power": -4.0, "lightning": -3.0, "frost": -5.0, "heal": -7.0, "portal": -6.0, "step": -18.0, "quake": -2.0, "boss_rumble": -2.0, "boss_roar": -1.0,
 }
+
+## Loudness for recorded files (assets/sfx, made by tools/gen_audio.py, already levelled):
+## small trims only, so a sword hit stays on top and swings and steps sit under it.
+const REC_VOL := {
+	"wood_chop": -1.0, "tree_fall": 0.0, "rock_break": -1.0, "crystal_break": -2.0, "bush_cut": -5.0, "wood_break": -2.0,
+	"thunder_strike": 1.0, "thunder_roll": -2.0,
+	"swing": -5.0, "swing_heavy": -3.0, "hit": 0.0, "hit_heavy": 0.0, "block": -2.0, "parry": -1.0,
+	"hurt": -5.0, "magic": -3.0, "nova": -2.0, "pickup": -3.0, "coin": -4.0, "chest": -2.0, "level": -2.0,
+	"roar": 0.0, "slam": 0.0, "death": -4.0, "dodge": -6.0, "ui": -3.0, "buy": -3.0, "victory": -2.0,
+	"defeat": -2.0, "power": -2.0, "lightning": -1.0, "frost": -3.0, "heal": -3.0, "portal": -3.0, "step": -6.0,
+	"quake": 0.0, "boss_rumble": -1.0, "boss_roar": 0.0,
+}
+var _recorded := {}       # kind -> true when real files were found
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -33,12 +51,22 @@ func _ready() -> void:
 		add_child(p)
 		players.append(p)
 	# render every sound on a worker thread so the first sword hit never stutters
-	WorkerThreadPool.add_task(_warm_bg)
+	_warm_task = WorkerThreadPool.add_task(_warm_bg)
+
+## Quitting while sounds are still being rendered used to free this node under the
+## worker thread and crash on exit: stop after the current sound and wait for it.
+func _exit_tree() -> void:
+	_stop_warm = true
+	if _warm_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_warm_task)
+		_warm_task = -1
 
 func _warm_bg() -> void:
 	var local_rng := RandomNumberGenerator.new()
 	local_rng.randomize()
 	for k in VOL:
+		if _stop_warm:
+			return
 		var arr: Array = []
 		for name in [k] + range(1, 7).map(func(i): return "%s_%d" % [k, i]):
 			for ext in ["ogg", "wav", "mp3"]:
@@ -54,11 +82,13 @@ func _store(k: String, w: AudioStream) -> void:
 	if not _cache.has(k):
 		_cache[k] = [w]
 
+## Synthesis runs on the warm-up worker and, on a cache miss, on the main thread; the
+## lock keeps the two from sharing the synth generator at once (that race crashed on quit).
 func _synth_with(kind: String, r: RandomNumberGenerator) -> PackedFloat32Array:
-	var keep := _rng
-	_rng = r
+	_synth_lock.lock()
+	_srng.seed = r.randi()
 	var b := _synth(kind)
-	_rng = keep
+	_synth_lock.unlock()
 	return b
 
 func _free_player() -> AudioStreamPlayer:
@@ -67,11 +97,20 @@ func _free_player() -> AudioStreamPlayer:
 			return p
 	return players[_rng.randi() % players.size()]
 
-func play(kind: String) -> void:
+var _coin_chain := 0
+var _coin_last := 0
+## Coins picked up in quick succession chime higher and higher (arcade "chain" feel).
+func play_coin() -> void:
+	var now := Time.get_ticks_msec()
+	_coin_chain = mini(_coin_chain + 1, 10) if now - _coin_last < 450 else 0
+	_coin_last = now
+	play("coin", 1.0 + _coin_chain * 0.05)
+
+func play(kind: String, pitch := 0.0) -> void:
 	if muted:
 		return
 	var now := Time.get_ticks_msec()
-	if now - int(_last_play.get(kind, -1000)) < 35:
+	if now - int(_last_play.get(kind, -1000)) < (20 if kind == "coin" else 35):
 		return
 	_last_play[kind] = now
 	var streams: Array = _streams(kind)
@@ -79,9 +118,10 @@ func play(kind: String) -> void:
 		return
 	var p := _free_player()
 	p.stream = streams[_rng.randi() % streams.size()]
-	p.volume_db = VOL.get(kind, -6.0)
+	p.volume_db = REC_VOL.get(kind, -3.0) if _recorded.has(kind) else VOL.get(kind, -6.0)
 	var spread := 0.02 if kind in ["ui", "level", "victory", "defeat", "coin", "buy"] else 0.08
-	p.pitch_scale = 1.0 + _rng.randf_range(-spread, spread)
+	p.pitch_scale = pitch if pitch > 0.0 else 1.0 + _rng.randf_range(-spread, spread)
+	p.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	p.play()
 
 ## Builds every sound up front (call from a loading screen to avoid first-play hitches).
@@ -98,8 +138,10 @@ func _streams(kind: String) -> Array:
 			var path: String = SFX_DIR + name + "." + ext
 			if ResourceLoader.exists(path):
 				out.append(load(path))
+	if not out.is_empty():
+		_recorded[kind] = true
 	if out.is_empty():
-		var buf := _synth(kind)
+		var buf := _synth_with(kind, _rng)
 		if buf.size() > 0:
 			out.append(_to_wav(buf))
 	_cache[kind] = out
@@ -145,7 +187,7 @@ func _noise(b: PackedFloat32Array, start: float, dur: float, vol: float, lo0: fl
 		var hi: float = lerp(hi0, hi1, k)
 		var a_hi: float = 1.0 - exp(-TAU * hi / RATE)
 		var a_lo: float = 1.0 - exp(-TAU * lo / RATE)
-		var x := _rng.randf_range(-1.0, 1.0)
+		var x := _srng.randf_range(-1.0, 1.0)
 		lp1 += (x - lp1) * a_hi        # lowpass at hi
 		lp2 += (lp1 - lp2) * a_lo      # lowpass at lo; subtract => band
 		var y := lp1 - lp2
@@ -274,13 +316,13 @@ func _synth(kind: String) -> PackedFloat32Array:
 			_noise(b, 0.0, 1.1, 0.9, 40, 600, 30, 200, 0.005, 3.0)
 			_thump(b, 0.02, 70, 30, 0.7, 0.8)
 			for i in 6:
-				_noise(b, 0.04 + _rng.randf() * 0.2, 0.03, 0.6, 1000, 8000, 1000, 8000, 0.0, 90.0)
+				_noise(b, 0.04 + _srng.randf() * 0.2, 0.03, 0.6, 1000, 8000, 1000, 8000, 0.0, 90.0)
 			_reverb(b, 0.4)
 		"frost":
 			b = _buf(1.0)
 			_noise(b, 0.0, 0.8, 0.6, 3000, 9000, 5000, 11000, 0.02, 4.0)
 			for i in 8:
-				_tone(b, i * 0.04, 0.3, 0.12, 2400 + _rng.randf() * 2400, 3000 + _rng.randf() * 2400, 0.0, 14.0, "tri")
+				_tone(b, i * 0.04, 0.3, 0.12, 2400 + _srng.randf() * 2400, 3000 + _srng.randf() * 2400, 0.0, 14.0, "tri")
 			_thump(b, 0.0, 200, 90, 0.2, 0.4)
 			_reverb(b, 0.5)
 		"heal":
@@ -300,7 +342,7 @@ func _synth(kind: String) -> PackedFloat32Array:
 			b = _buf(0.8)
 			_noise(b, 0.0, 0.05, 0.5, 1500, 7000, 1500, 7000, 0.0, 60.0)
 			for i in 5:
-				_bell(b, 0.03 + i * 0.045, 1900 + _rng.randf() * 900, 0.22, 10.0)
+				_bell(b, 0.03 + i * 0.045, 1900 + _srng.randf() * 900, 0.22, 10.0)
 			_bell(b, 0.28, 2093.0, 0.35, 5.0)
 		"chest":
 			b = _buf(1.2)
@@ -334,14 +376,14 @@ func _synth(kind: String) -> PackedFloat32Array:
 			_noise(b, 0.0, 0.12, 0.9, 300, 4000, 200, 2000, 0.0, 30.0)
 			_noise(b, 0.02, 1.0, 0.8, 40, 500, 30, 250, 0.005, 3.5)
 			for i in 10:
-				_noise(b, 0.08 + _rng.randf() * 0.6, 0.025, 0.25, 1200, 5000, 1200, 5000, 0.0, 120.0)
+				_noise(b, 0.08 + _srng.randf() * 0.6, 0.025, 0.25, 1200, 5000, 1200, 5000, 0.0, 120.0)
 			_reverb(b, 0.4)
 		"death":
 			b = _buf(0.8)
 			_thump(b, 0.0, 120, 45, 0.25, 0.6)
 			for i in 12:
-				var t := 0.05 + i * 0.045 + _rng.randf() * 0.02
-				_tone(b, t, 0.04, 0.25, 1400 + _rng.randf() * 1400, 900, 0.0, 70.0, "tri")
+				var t := 0.05 + i * 0.045 + _srng.randf() * 0.02
+				_tone(b, t, 0.04, 0.25, 1400 + _srng.randf() * 1400, 900, 0.0, 70.0, "tri")
 				_noise(b, t, 0.03, 0.25, 1500, 6000, 1500, 6000, 0.0, 100.0)
 		"dodge":
 			b = _buf(0.36)

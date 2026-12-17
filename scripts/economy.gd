@@ -22,12 +22,13 @@ const UPGRADES := {
 const UPGRADE_ORDER := ["vitality", "might", "endurance", "focus", "satchel", "fortune"]
 
 const POWERS := {
+	"titan": {"name": "Titan Blade", "desc": "Transform: wield a giant sword of light for 9 seconds", "unlock": 1, "price": 0, "cd": 22.0, "color": Color(1.0, 0.85, 0.4)},
 	"lightning": {"name": "Thunder Call", "desc": "Lightning strikes the 3 nearest foes", "unlock": 2, "price": 0, "cd": 14.0, "color": Color(0.6, 0.8, 1.0)},
 	"frost": {"name": "Frost Nova", "desc": "Blast of ice: damages and slows all nearby enemies", "unlock": 4, "price": 700, "cd": 18.0, "color": Color(0.55, 0.9, 1.0)},
 	"heal": {"name": "Healing Light", "desc": "Restore 35% health over 3 seconds", "unlock": 5, "price": 900, "cd": 30.0, "color": Color(0.5, 1.0, 0.6)},
 	"meteor": {"name": "Meteor", "desc": "Call down a meteor for massive area damage", "unlock": 7, "price": 1500, "cd": 24.0, "color": Color(1.0, 0.5, 0.2)},
 }
-const POWER_ORDER := ["lightning", "frost", "heal", "meteor"]
+const POWER_ORDER := ["titan", "lightning", "frost", "heal", "meteor"]
 
 const GEM_ITEMS := {
 	"revive": 10,

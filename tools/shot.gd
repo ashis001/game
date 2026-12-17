@@ -8,6 +8,8 @@ var shots := [
 ]
 
 func _initialize() -> void:
+	if OS.get_environment("SHOT_LEVEL") != "":
+		Terrain.generate(int(OS.get_environment("SHOT_LEVEL")))
 	var world: Node3D = load("res://scripts/world.gd").new()
 	root.add_child(world)
 	world.build(true)

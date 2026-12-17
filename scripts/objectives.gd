@@ -62,7 +62,7 @@ func setup() -> void:
 		for i in n:
 			var pidx: int = picks.pop_at(r.randi() % picks.size())
 			var p: Vector2 = Terrain.PATH[pidx] + Vector2(r.randf_range(-5, 5), r.randf_range(-5, 5))
-			var kind: String = ["warrior", "rogue", "mage", "warrior"][i % 4]
+			var kind: String = ["warrior", "rogue", "pyro", "mage", "warrior"][i % 5]
 			var e: Node = game.spawn_enemy(kind, Vector3(p.x, 0, p.y), true, false, "hunt")
 			game._scale_enemy(e)
 			e.max_hp *= 1.4
@@ -182,7 +182,7 @@ func _take_relic(x: Node3D) -> void:
 	Sfx.play("chest")
 	Fx.sparks(x.global_position + Vector3(0, 1, 0), Color(0.6, 0.9, 1.0), 40, 5.0, 0.25)
 	Fx.shockwave(x.global_position, 2.5, Color(0.6, 0.9, 1.0))
-	game.hud.toast("Relic recovered!", Color(0.6, 0.9, 1.0))
+	pass
 	game.add_xp(20)
 	Shop.add_coins(15 + Terrain.level * 3)
 	var tw := x.create_tween()
@@ -198,7 +198,7 @@ func _light(s: Dictionary) -> void:
 	(n.get_meta("light") as OmniLight3D).light_color = Color(1.0, 0.85, 0.4)
 	Sfx.play("level")
 	Fx.shockwave(s["pos"], 6.0, Color(1.0, 0.85, 0.4))
-	game.hud.toast("Shrine lit!", Color(1.0, 0.85, 0.4))
+	pass
 	game.add_xp(30)
 	Shop.add_coins(25 + Terrain.level * 4)
 	for e in game.enemies:

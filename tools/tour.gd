@@ -57,7 +57,22 @@ func _process(_d):
 			Shop.coins = 0
 			game.quick_potion()
 		if frame == 290: shot("potion_offer")
-		if frame == 300: get_tree().quit()
+		# wide look at the camp buildings from the path side, then from behind the waystone
+		if frame == 300 or frame == 360:
+			game.hud.show_hud()
+			get_tree().paused = false
+			p.hp = p.max_hp
+			var st: Vector2 = Terrain.CLEARINGS["start"][0]
+			var fwd: Vector2 = (Terrain.PATH[1] - st).normalized()
+			var d := 9.0 if frame == 300 else -2.0
+			p.global_position = Terrain.ground(st + fwd * d) + Vector3(0, 0.3, 0)
+			p._face_instant(Vector3(-fwd.x, 0, -fwd.y))
+			game.cam.yaw = atan2(fwd.x, fwd.y) + (0.0 if frame == 300 else 0.9)
+			game.cam.pitch = -0.42
+			game.cam.distance = 9.0
+		if frame == 350: shot("hub_wide")
+		if frame == 410: shot("hub_side")
+		if frame == 420: get_tree().quit()
 		return
 	if frame == 20:
 		var camp: Vector2 = Terrain.CLEARINGS["camp1"][0]

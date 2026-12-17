@@ -39,6 +39,8 @@ static func default_tint(k: String) -> Color:
 			return Color(0.5, 1.0, 0.6)
 		"pw_meteor":
 			return Color(1.0, 0.5, 0.2)
+		"pw_titan":
+			return Color(1.0, 0.85, 0.4)
 		"skin":
 			return Color(0.8, 0.75, 1.0)
 		"mission", "map":
@@ -93,6 +95,10 @@ func _draw() -> void:
 			draw_circle(c + Vector2(-u * 0.25, u * 0.05), u * 0.16, Color(1, 1, 1, 0.55))
 		"pw_lightning":
 			_bolt(c, u, col)
+		"pw_titan":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -u * 1.05), c + Vector2(u * 0.22, -u * 0.75), c + Vector2(u * 0.22, u * 0.35), c + Vector2(-u * 0.22, u * 0.35), c + Vector2(-u * 0.22, -u * 0.75)]), col)
+			draw_rect(Rect2(c + Vector2(-u * 0.6, u * 0.35), Vector2(u * 1.2, u * 0.18)), col.darkened(0.25))
+			draw_rect(Rect2(c + Vector2(-u * 0.1, u * 0.53), Vector2(u * 0.2, u * 0.45)), col.darkened(0.45))
 		"pw_frost":
 			for i in 3:
 				var d := Vector2.from_angle(i * PI / 3.0)

@@ -14,6 +14,7 @@ var _shake_time := 0.0
 var cinematic := false
 var cine_from := Vector3.ZERO
 var cine_look := Vector3.ZERO
+var cine_cut := false   # place the cinematic camera exactly at cine_from (no easing)
 var cine_cam: Camera3D
 var base_fov := 64.0
 var _fov_kick := 0.0
@@ -65,7 +66,10 @@ func _process(delta: float) -> void:
 		if not cine_cam.current:
 			cine_cam.global_transform = camera.global_transform
 			cine_cam.make_current()
-		cine_cam.global_position = cine_cam.global_position.lerp(cine_from, min(1.0, delta * 2.5))
+		if cine_cut:
+			cine_cam.global_position = cine_from
+		else:
+			cine_cam.global_position = cine_cam.global_position.lerp(cine_from, min(1.0, delta * 2.5))
 		cine_cam.look_at(cine_look, Vector3.UP)
 		return
 	if cine_cam.current:

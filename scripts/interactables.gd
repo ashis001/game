@@ -26,7 +26,7 @@ func build() -> void:
 		"stall":
 			_build_stall()
 		"chest":
-			var file := "chest_gold.glb" if golden else "chest.glb"
+			var file := "chest_premium_gold.glb" if golden else "chest_premium.glb"
 			var n: Node3D = game.world.spawn_prop(file, Vector3.ZERO, 0.0, 1.0 if golden else 0.8)
 			n.get_parent().remove_child(n)
 			add_child(n)
@@ -36,6 +36,7 @@ func build() -> void:
 				if c.name.to_lower().contains("lid"):
 					_lid = c
 					break
+			_add_hoard(n)
 			_glow = OmniLight3D.new()
 			_glow.light_color = Color(1.0, 0.8, 0.35) if golden else Color(0.9, 0.75, 0.5)
 			_glow.light_energy = 1.2 if golden else 0.6
@@ -172,6 +173,7 @@ func _build_stall() -> void:
 	roof.material_override = cloth
 	roof.position.y = 2.8
 	add_child(roof)
+	_build_stall_house()
 	var b := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -290,6 +292,42 @@ func _build_stall() -> void:
 			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		gi.visibility_range_end = 38.0 if gi is Label3D else 55.0
 
+## The shop's house (KayKit Medieval Hexagon Pack) stands behind the stall, with a few
+## props around it so each shop reads at a glance from across the camp.
+const STALL_HOUSES := {
+	"blacksmith": "building_blacksmith_red",
+	"alchemist": "building_tavern_red",
+	"shrine": "building_church_blue",
+	"board": "building_barracks_blue",
+}
+func _build_stall_house() -> void:
+	var w: Node = game.world
+	var house: Node3D = w.spawn_kk(STALL_HOUSES[stall], self, Vector3(0, -0.05, -4.6), PI)
+	house.name = "House"
+	match stall:
+		"blacksmith":
+			w.spawn_kk("weaponrack", self, Vector3(-2.3, 0, 0.6), 0.4, false)
+			_breakable(w.spawn_kk("barrel", self, Vector3(2.2, 0, -0.6), 0.0, false))
+			_breakable(w.spawn_kk("crate_A_big", self, Vector3(-2.4, 0, -1.4), 0.3, false))
+		"alchemist":
+			_breakable(w.spawn_kk("crate_open", self, Vector3(-2.2, 0, 0.4), 0.2, false))
+			_breakable(w.spawn_kk("sack", self, Vector3(-2.5, 0, -0.8), 0.9, false))
+			_breakable(w.spawn_kk("bucket_water", self, Vector3(2.4, 0, 1.0), 0.0, false))
+		"shrine":
+			w.spawn_kk("flag_blue", self, Vector3(-2.3, 0, 0.2), 0.0, false)
+			w.spawn_kk("flag_blue", self, Vector3(2.3, 0, 0.2), 0.0, false)
+		"board":
+			_breakable(w.spawn_kk("target", self, Vector3(-2.6, 0, 0.4), 0.5, false))
+			_breakable(w.spawn_kk("bucket_arrows", self, Vector3(2.3, 0, 0.6), 0.0, false))
+			w.spawn_kk("tent", self, Vector3(3.6, 0, -1.6), -0.6, true, 0.8)
+
+## Camp clutter the hero can smash with the sword (registered once it is in the world).
+func _breakable(n: Node3D) -> void:
+	var reg := func() -> void:
+		if is_instance_valid(n) and game.world.destruct:
+			game.world.destruct.register_node("wood", n, 0.55)
+	reg.call_deferred()
+
 func available() -> bool:
 	if kind == "chest" and used:
 		return false
@@ -333,6 +371,8 @@ func interact(player: Node) -> void:
 			_set_open(false)
 			Sfx.play("chest")
 			Fx.sparks(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.85, 0.35), 40, 5.0, 0.25)
+			Fx.flash(global_position + Vector3(0, 1.0, 0), Color(1.0, 0.8, 0.35), 3.0, 0.35)
+			Fx.stars(global_position + Vector3(0, 1.2, 0), 8, 5.0, 0.3)
 			if _sparkle:
 				_sparkle.emitting = false
 		"rune":
@@ -347,6 +387,58 @@ func interact(player: Node) -> void:
 			game.on_waystone(self, player)
 		"stall":
 			game.on_stall(stall)
+
+## A heap of gold coins (and a few jewels in the royal chest) filling the box, seen once the lid lifts.
+func _add_hoard(model: Node3D) -> void:
+	var hoard := Node3D.new()
+	hoard.name = "Hoard"
+	model.add_child(hoard)
+	var gold := StandardMaterial3D.new()
+	gold.albedo_color = Color(1.0, 0.74, 0.25)
+	gold.metallic = 1.0
+	gold.roughness = 0.3
+	gold.emission_enabled = true
+	gold.emission = Color(1.0, 0.66, 0.2)
+	gold.emission_energy_multiplier = 0.35
+	var mound := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.62
+	sm.height = 0.5
+	sm.is_hemisphere = true
+	mound.mesh = sm
+	mound.scale = Vector3(1.15, 0.55, 0.82)
+	mound.position.y = 0.52
+	mound.material_override = gold
+	hoard.add_child(mound)
+	var coin: PackedScene = load("res://assets/props/coin_premium.glb")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(id)
+	for i in 22:
+		var c: Node3D = coin.instantiate()
+		var u := rng.randf_range(-1.0, 1.0)
+		var v := rng.randf_range(-1.0, 1.0)
+		var top := 1.0 - (u * u * 0.55 + v * v * 0.55)
+		c.position = Vector3(u * 0.62, 0.55 + top * 0.2, v * 0.44)
+		c.rotation = Vector3(rng.randf_range(-0.6, 0.6), rng.randf() * TAU, rng.randf_range(-0.6, 0.6))
+		c.scale = Vector3.ONE * 0.85
+		hoard.add_child(c)
+	if golden:
+		var gem: PackedScene = load("res://assets/props/gem_premium.glb")
+		for col in [Color(0.9, 0.1, 0.2), Color(0.1, 0.8, 0.35), Color(0.55, 0.2, 1.0)]:
+			var g: Node3D = gem.instantiate()
+			var gm := StandardMaterial3D.new()
+			gm.albedo_color = col
+			gm.metallic = 0.3
+			gm.roughness = 0.05
+			gm.emission_enabled = true
+			gm.emission = col
+			gm.emission_energy_multiplier = 1.0
+			for m in g.find_children("*", "MeshInstance3D", true, false):
+				(m as MeshInstance3D).material_override = gm
+			g.position = Vector3(rng.randf_range(-0.4, 0.4), 0.78, rng.randf_range(-0.25, 0.25))
+			g.rotation = Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, 0.3)
+			g.scale = Vector3.ONE * 0.6
+			hoard.add_child(g)
 
 func _set_open(instant: bool) -> void:
 	if not _lid:
