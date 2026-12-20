@@ -15,6 +15,9 @@ extends Node
 
 signal ad_finished(placement: String, rewarded: bool)
 
+## Master switch. While false the game shows no ad buttons and no real-money offers;
+## coins and gems are earned by playing. Turn on once the real plugins are connected.
+const ENABLED := false
 const TEST_MODE := true
 const CAPS := {"free_coins": 6, "double_reward": 99, "revive": 99, "double_daily": 1, "free_potion": 3}
 const COOLDOWN_SEC := {"free_coins": 240}
@@ -38,7 +41,7 @@ func cooldown_left(placement: String) -> int:
 	return max(0, cd - (int(Time.get_unix_time_from_system()) - last))
 
 func can_show(placement: String) -> bool:
-	return views_today(placement) < CAPS.get(placement, 5) and cooldown_left(placement) == 0
+	return ENABLED and views_today(placement) < CAPS.get(placement, 5) and cooldown_left(placement) == 0
 
 func free_coin_amount() -> int:
 	return 150 + 40 * (int(Save.get_value("campaign_level", 1)) - 1)
@@ -70,7 +73,7 @@ func _show_real_ad(_placement: String, finish: Callable) -> void:
 
 ## Starts a purchase; `on_done(ok: bool)` runs afterwards.
 func buy(product_id: String, on_done: Callable) -> void:
-	if Shop.product_owned(product_id):
+	if not ENABLED or Shop.product_owned(product_id):
 		on_done.call(false)
 		return
 	if TEST_MODE:

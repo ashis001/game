@@ -2,6 +2,7 @@ extends CanvasLayer
 ## All 2D interface: HUD bars, enemy/boss bars, quest panel, toasts, title cards
 ## and the menu screens (main, settings, pause, character/inventory, victory, defeat).
 
+const PRIVACY_URL := "https://ashis001.github.io/game/privacy_policy.html"
 const GOLD := Color(0.95, 0.78, 0.38)
 const INK := Color(0.04, 0.05, 0.08, 0.82)
 const HP_COL := Color(0.86, 0.18, 0.16)
@@ -766,6 +767,9 @@ func show_settings(from_menu := false) -> void:
 			_row_slider(v, "Music", 0.0, 1.0, 0.05, Music.volume, "%d%%", 100.0, func(x): Music.set_volumes(x, Music.sfx_volume))
 			_row_slider(v, "Effects", 0.0, 1.0, 0.05, Music.sfx_volume, "%d%%", 100.0, func(x): Music.set_volumes(Music.volume, x))
 		"Game":
+			v.add_child(_label("Privacy", 22, GOLD, true))
+			v.add_child(_note("This game does not collect or share your data."))
+			_btn(v, "Privacy Policy", func(): OS.shell_open(PRIVACY_URL))
 			v.add_child(_label("Progress", 22, GOLD, true))
 			v.add_child(_note("Campaign level %d · Warden level %d" % [int(Save.get_value("campaign_level", 1)), int(Save.get_value("level", 1))]))
 			var rb := _btn(v, "Reset Progress", func(): pass)
@@ -1405,6 +1409,16 @@ func _wallet_row(parent: Control, from: String) -> void:
 	top.add_child(head)
 	top.add_child(_label("◆ %d" % Shop.coins, 24, Color(1.0, 0.85, 0.4), true))
 	top.add_child(_label("♦ %d" % Shop.gems, 24, Color(0.55, 0.9, 1.0), true))
+	if Monetize.ENABLED:
+		_free_coins_button(top, from)
+	var close := Button.new()
+	close.text = "✕"
+	close.custom_minimum_size = Vector2(60, 50)
+	_juice(close)
+	close.pressed.connect(_close_shop.bind(from))
+	top.add_child(close)
+
+func _free_coins_button(top: Control, from: String) -> void:
 	var amt := Monetize.free_coin_amount()
 	var free := Button.new()
 	free.custom_minimum_size = Vector2(0, 50)
@@ -1424,12 +1438,6 @@ func _wallet_row(parent: Control, from: String) -> void:
 				toast("+%d coins!" % amt, Color(1, 0.85, 0.4))
 			show_shop(_shop_tab, from)))
 	top.add_child(free)
-	var close := Button.new()
-	close.text = "✕"
-	close.custom_minimum_size = Vector2(60, 50)
-	_juice(close)
-	close.pressed.connect(_close_shop.bind(from))
-	top.add_child(close)
 
 func _close_shop(from: String) -> void:
 	Sfx.play("ui")
@@ -1624,8 +1632,9 @@ func show_shop(tab := "", from := "menu") -> void:
 									Save.set_value("potions", pots + 1)
 							refresh.call()), "", true, Callable(), Icons.make("potion", 64, Color(0.5, 1.0, 0.6)))
 		"Gems":
-			v.add_child(_label("Gem offers", 22, Color(0.55, 0.9, 1.0), true))
-			for id in ["starter", "gems_80", "gems_450", "gems_1000", "double_coins"]:
+			if Monetize.ENABLED:
+				v.add_child(_label("Gem offers", 22, Color(0.55, 0.9, 1.0), true))
+			for id in ["starter", "gems_80", "gems_450", "gems_1000", "double_coins"] if Monetize.ENABLED else []:
 				var pr: Dictionary = Shop.PRODUCTS[id]
 				if Shop.product_owned(id):
 					continue
@@ -1663,7 +1672,8 @@ func show_shop(tab := "", from := "menu") -> void:
 						if Shop.buy_skin(sk[0]):
 							toast("%s unlocked!" % sk[1], Color(0.8, 0.7, 1.0))
 						refresh.call(), "", true, Callable(), Icons.make("skin", 64))
-			v.add_child(_note("Test mode: purchases are simulated and free. Real prices come from Google Play when billing is connected."))
+			if Monetize.ENABLED:
+				v.add_child(_note("Test mode: purchases are simulated and free. Real prices come from Google Play when billing is connected."))
 
 ## Damage of one basic hit with weapon `id` at tier/level, for the shop's stat lines.
 func _hit_dmg(id: String, tier: int, lvl: int) -> int:

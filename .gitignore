@@ -10,3 +10,5 @@ builds/
 *.jks
 .env*
 .DS_Store
+# Godot Android build template (installed by tools/build_play.sh)
+android/
