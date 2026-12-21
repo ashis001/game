@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Tiny Bastion recorder</title>
+<style>html,body{margin:0;background:#111;color:#ddd;font:14px system-ui} iframe{border:0;display:block} #log{position:fixed;right:8px;top:8px;background:#000a;padding:6px 10px}</style>
+</head>
+<body>
+<div id="log">loading…</div>
+<script>
+// Records a staged battle from the real game as a webm and posts it to the local receiver.
+// Usage: record.html?w=1280&h=720&zoom=1.3&px=0&py=0&secs=18&name=landscape.webm
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 1280, H = +q.get('h') || 720, SECS = +q.get('secs') || 18;
+const log = (t) => { document.getElementById('log').textContent = t; document.title = t; };
+const frame = document.createElement('iframe');
+frame.width = W; frame.height = H; frame.src = '../index.html';
+document.body.appendChild(frame);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function run() {
+  const win = frame.contentWindow;
+  while (!win.__tf || !win.__tf.world) await sleep(200);
+  await sleep(1500);
+  const tf = win.__tf;
+  const seed = tf.save.seed;
+  let n = +q.get('n') || 0;
+  if (!n) for (n = 3; n < 40; n++) { const L = tf.generateSector(seed, n); if (L.biome === 'meadow' && !L.night) break; }
+  tf.startSector(n);
+  await sleep(600);
+  win.document.getElementById('introGo').click();
+  await sleep(500);
+  const G = tf.game, s = G.sim;
+  s.gold = 99999;
+  const types = ['rifle', 'artillery', 'emp', 'rifle', 'tank', 'sam', 'artillery', 'rifle'];
+  s.level.pads.forEach((p, i) => {
+    if (i % 4 === 3) return;
+    s.build(i, types[i % types.length]);
+    if (i % 3 !== 2) s.upgrade(i);
+    if (i % 3 === 0) s.upgrade(i);
+  });
+  s.gold = 1200;
+  const W0 = tf.world;
+  W0.zoom = +q.get('zoom') || 1.25;
+  W0.pan.set(+q.get('px') || 0, +q.get('py') || 0);
+  // Hide the HTML HUD so the canvas is all that matters.
+  s.startWave();
+  const mix = ['inf', 'inf', 'recon', 'mech', 'inf', 'apc', 'inf', 'tank', 'medic', 'heli', 'inf', 'recon', 'jet', 'mech', 'inf', 'heli'];
+  let k = 0;
+  const spawner = setInterval(() => {
+    const t = mix[k % mix.length]; k++;
+    s.spawnEnemy(t, k % s.level.paths.length, 3, 0, t === 'tank' ? 1.2 : 2.2);
+    if (k === 30) s.spawnEnemy('boss', 0, 3, 0, 1.5);
+  }, 650);
+  await sleep(6000); // let the road fill up
+  const canvas = win.document.querySelector('canvas');
+  const stream = canvas.captureStream(30);
+  const rec = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp9', videoBitsPerSecond: 10_000_000 });
+  const chunks = [];
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  rec.start(500);
+  log('recording…');
+  // A meteor mid-clip for some spectacle.
+  setTimeout(() => {
+    const path = s.level.paths[0];
+    const mid = path[Math.floor(path.length / 2)];
+    s.spells.airstrike.cd = 0; s.castAirstrike(mid[0], mid[1]);
+  }, SECS * 450);
+  await sleep(SECS * 1000);
+  rec.stop();
+  clearInterval(spawner);
+  await new Promise((r) => (rec.onstop = r));
+  const blob = new Blob(chunks, { type: 'video/webm' });
+  log('uploading ' + Math.round(blob.size / 1024) + ' KB');
+  await fetch('http://127.0.0.1:8771/upload?name=' + encodeURIComponent(q.get('name') || 'clip.webm'), { method: 'POST', body: blob });
+  log('done');
+}
+run().catch((e) => log('error: ' + e.message));
+</script>
+</body>
+</html>

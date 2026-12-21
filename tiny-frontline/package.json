@@ -1,0 +1,6 @@
+{
+  "name": "tiny-frontline",
+  "private": true,
+  "type": "module",
+  "scripts": { "check": "node tools/check.mjs" }
+}

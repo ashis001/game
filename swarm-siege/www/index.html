@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Swarm Siege</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD (in-run) -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-chip">Lv. <span id="hud-level">1</span></div>
+        <div class="progress-track"><div id="hud-progress" class="progress-fill"></div></div>
+        <div class="hud-chip hud-troops">👥 <span id="hud-count">0</span></div>
+      </div>
+      <button id="pause-btn" class="icon-btn">⏸</button>
+    </div>
+
+    <!-- Home screen -->
+    <div id="screen-home" class="screen">
+      <h1 class="title">SWARM<span>SIEGE</span></h1>
+      <p class="subtitle">Grow your horde. Smash every gate.</p>
+
+      <div class="home-stats">
+        <div class="stat-card"><div class="stat-label">Level</div><div class="stat-value" id="home-level">1</div></div>
+        <div class="stat-card"><div class="stat-label">Coins</div><div class="stat-value" id="home-coins">0</div></div>
+      </div>
+
+      <button id="btn-play" class="btn btn-primary btn-lg">PLAY</button>
+      <button id="btn-upgrades" class="btn btn-secondary">Upgrades</button>
+    </div>
+
+    <!-- Upgrades screen -->
+    <div id="screen-upgrades" class="screen hidden">
+      <h2 class="screen-title">Upgrades</h2>
+      <div class="coin-row">🪙 <span id="upg-coins">0</span></div>
+      <div id="upgrade-list" class="upgrade-list"></div>
+      <button id="btn-upgrades-back" class="btn btn-secondary">Back</button>
+    </div>
+
+    <!-- Result screen -->
+    <div id="screen-result" class="screen hidden">
+      <h2 id="result-title" class="screen-title">Victory!</h2>
+      <div class="result-row"><span>Troops remaining</span><strong id="result-troops">0</strong></div>
+      <div class="result-row"><span>Coins earned</span><strong id="result-coins">0</strong></div>
+      <button id="btn-continue" class="btn btn-primary btn-lg">CONTINUE</button>
+      <button id="btn-retry" class="btn btn-secondary">Retry</button>
+      <button id="btn-menu" class="btn btn-ghost">Main Menu</button>
+    </div>
+
+    <!-- Pause overlay -->
+    <div id="screen-pause" class="screen hidden">
+      <h2 class="screen-title">Paused</h2>
+      <button id="btn-resume" class="btn btn-primary btn-lg">Resume</button>
+      <button id="btn-pause-menu" class="btn btn-secondary">Main Menu</button>
+    </div>
+  </div>
+
+  <script src="sdk.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "admitted": true,
+  "reasons": [],
+  "provenance": {
+    "viewpoint": "reference",
+    "sourcePath": "/Users/nitishpradhan/Desktop/game/hero-model/views/front.png",
+    "width": 360,
+    "height": 925,
+    "foregroundCoverage": 0.4882,
+    "largestComponentFraction": 1.0,
+    "pHash": 18212455337236103844,
+    "duplicateOfHash": null
+  }
+}

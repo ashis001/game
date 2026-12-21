@@ -1,0 +1,33 @@
+TINY BASTION: CrazyGames submission details
+
+Title: Tiny Bastion
+Genre / category: Strategy > Tower Defense
+Tags: tower defense, strategy, medieval, castle, 3d, endless, kingdom
+Engine: HTML5 (three.js)
+Orientation: Landscape
+Devices: Desktop (mobile works with touch, but I haven't tested it on a real phone)
+Language: English
+Build file: tiny-bastion-crazygames.zip (upload as HTML5; index.html at the zip root)
+
+Short description:
+Defend your castle across an endless chain of freshly generated realms. Build archer towers, cannons, frost and arcane spires to stop rebel raiders, wolf riders, battering rams, drakes and stone golems.
+
+Description:
+Tiny Bastion is an endless 3D tower defense set in a cosy medieval kingdom. Rebel raiders march down cobbled roads toward your castle, and you decide where to raise towers on stone plots along the way.
+
+- 5 tower types with 3 upgrade tiers each: Archer Tower, Cannon Bastion, Frost Spire, Ballista and Arcane Spire
+- 9 enemy types, from club-wielding raiders and fast wolf riders to armored battering rams, healing shamans, fire drakes and a Stone Golem boss
+- Endless campaign: every realm is a newly generated map in one of 5 regions (Green Vale, Sun Dunes, Frostlands, Amber Wood, Ashlands)
+- 10 battle modes: Pincer attacks from two camps, Night Raid, Sky Raid, Horde, Siege Train, Long March and more
+- Meteor and Frost Nova abilities for emergencies
+- Earn stars and spend them at the Royal Academy on permanent upgrades
+
+Controls:
+Mouse / touch: tap a glowing stone plot to build, tap a tower to upgrade, sell or change targeting.
+Space: start or call the next wave early
+F: game speed    P: pause
+1-5: build tower    U: upgrade    S: sell
+Q: Meteor    W: Frost Nova
+
+Cover images (in this folder):
+landscape-1920x1080.png, portrait-800x1200.png, square-800x800.png

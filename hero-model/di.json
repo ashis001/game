@@ -1,0 +1,251 @@
+{
+  "sourceImage": "/Users/nitishpradhan/Desktop/game/hero-model/views/front.png",
+  "zonesDir": "/Users/nitishpradhan/Desktop/game/hero-model/detail-inventory",
+  "detailInventory": {
+    "scanMethod": "grid-3x3",
+    "targetMinDetails": 10,
+    "details": [
+      {
+        "id": "hair-spikes-forelock",
+        "kind": "silhouette-feature",
+        "description": "messy spiky near-black hair, forelock strands falling over brow, crown cowlick",
+        "region": {
+          "x": 0.3,
+          "y": 0.0,
+          "width": 0.4,
+          "height": 0.15,
+          "units": "normalized"
+        },
+        "scale": "meso",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "component.localFeatures",
+          "ref": "hair"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.8
+      },
+      {
+        "id": "eyes-anime",
+        "kind": "face-feature",
+        "description": "large brown anime eyes with dark upper lash line and catchlight",
+        "region": {
+          "x": 0.42,
+          "y": 0.09,
+          "width": 0.2,
+          "height": 0.04,
+          "units": "normalized"
+        },
+        "scale": "micro",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "material.localOverrides",
+          "ref": "skin-face"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.8
+      },
+      {
+        "id": "scarf-hood-wrap",
+        "kind": "cloth-fold",
+        "description": "crimson scarf wrapped around neck, hood bunched behind",
+        "region": {
+          "x": 0.28,
+          "y": 0.14,
+          "width": 0.48,
+          "height": 0.1,
+          "units": "normalized"
+        },
+        "scale": "meso",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "component.localFeatures",
+          "ref": "scarf"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.8
+      },
+      {
+        "id": "pauldron-gold-r",
+        "kind": "hard-surface",
+        "description": "gold layered pauldron on character right shoulder, ridged plates",
+        "region": {
+          "x": 0.25,
+          "y": 0.17,
+          "width": 0.2,
+          "height": 0.1,
+          "units": "normalized"
+        },
+        "scale": "meso",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "component.localFeatures",
+          "ref": "pauldron-r"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.8
+      },
+      {
+        "id": "rolled-sleeves",
+        "kind": "cloth-fold",
+        "description": "cream shirt sleeves rolled to mid upper arm, cuff band",
+        "region": {
+          "x": 0.2,
+          "y": 0.25,
+          "width": 0.65,
+          "height": 0.08,
+          "units": "normalized"
+        },
+        "scale": "micro",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "component.localFeatures",
+          "ref": "torso-shirt"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.8
+      },
+      {
+        "id": "chest-x-straps",
+        "kind": "strap",
+        "description": "two brown leather straps crossing over chest in X with small gold rivets",
+        "region": {
+          "x": 0.35,
+          "y": 0.2,
+          "width": 0.35,
+          "height": 0.2,
+          "units": "normalized"
+        },
+        "scale": "meso",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "component.localFeatures",
+          "ref": "chest-straps"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.8
+      },
+      {
+        "id": "main-belt-buckle",
+        "kind": "hardware",
+        "description": "wide brown belt with large square gold buckle at navel",
+        "region": {
+          "x": 0.38,
+          "y": 0.35,
+          "width": 0.25,
+          "height": 0.05,
+          "units": "normalized"
+        },
+        "scale": "micro",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "component.localFeatures",
+          "ref": "belt-main"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.8
+      },
+      {
+        "id": "belt-pouches",
+        "kind": "repetition",
+        "description": "4 small leather pouches with flap and gold clasp around hips",
+        "region": {
+          "x": 0.3,
+          "y": 0.39,
+          "width": 0.45,
+          "height": 0.08,
+          "units": "normalized"
+        },
+        "scale": "micro",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "component.localFeatures",
+          "ref": "belt-pouches"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.8
+      },
+      {
+        "id": "tassets-tattered",
+        "kind": "cloth-edge",
+        "description": "crimson front-lateral hip tassets with gold filigree border and zig-zag torn ends",
+        "region": {
+          "x": 0.15,
+          "y": 0.42,
+          "width": 0.7,
+          "height": 0.35,
+          "units": "normalized"
+        },
+        "scale": "meso",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "component.localFeatures",
+          "ref": "tasset-l"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.8
+      },
+      {
+        "id": "bracers-buckles",
+        "kind": "hardware",
+        "description": "dark leather bracers with 2 gold buckles each, fingerless gloves",
+        "region": {
+          "x": 0.07,
+          "y": 0.38,
+          "width": 0.86,
+          "height": 0.15,
+          "units": "normalized"
+        },
+        "scale": "micro",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "component.localFeatures",
+          "ref": "bracer-l"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.8
+      },
+      {
+        "id": "boots-gold-cuff",
+        "kind": "trim",
+        "description": "tall brown boots with gold-trimmed fold cuff + chevron, ankle strap buckle",
+        "region": {
+          "x": 0.15,
+          "y": 0.77,
+          "width": 0.72,
+          "height": 0.22,
+          "units": "normalized"
+        },
+        "scale": "meso",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "component.localFeatures",
+          "ref": "boot-l"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.8
+      },
+      {
+        "id": "cape-emblem",
+        "kind": "decal",
+        "description": "gold rune crest on cape back, torn zig-zag hem at mid calf",
+        "region": {
+          "x": 0.3,
+          "y": 0.15,
+          "width": 0.4,
+          "height": 0.6,
+          "units": "normalized"
+        },
+        "scale": "meso",
+        "affects": "geometry+albedo",
+        "mapsTo": {
+          "type": "material.localOverrides",
+          "ref": "cape"
+        },
+        "evidenceRef": "views/front.png",
+        "confidence": 0.85
+      }
+    ]
+  },
+  "authoringInstruction": "Open each zone crop under zonesDir and replace every detail stub's kind, description, scale, affects, mapsTo, and confidence with what is actually observed. Add more detail entries per zone if a single zone contains multiple distinct marks; do not leave stubs unfilled or unlinked (mapsTo must reference a real component.localFeatures or material.localOverrides entry)."
+}

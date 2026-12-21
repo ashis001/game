@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>40-Game HTML5 Arcade Factory</title>
+  <link rel="stylesheet" href="shared/style.css" />
+  <style>
+    .hub-shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    .hub-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .hub-brand h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.5rem, 2.5vw, 2.15rem);
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #f8fafc 0%, #38bdf8 60%, #a855f7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hub-brand p {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 0.94rem;
+    }
+
+    .hub-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hub-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .search-box {
+      flex: 1 1 260px;
+      max-width: 400px;
+      position: relative;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .pill:hover {
+      color: var(--text-primary);
+      border-color: var(--border-glow);
+    }
+
+    .pill.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .game-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .game-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-glow);
+      box-shadow: var(--shadow-glow);
+    }
+
+    .game-card.is-planned {
+      opacity: 0.82;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-id {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .card-title {
+      margin: 6px 0 4px;
+      font-size: 1.06rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .card-inspiration {
+      font-size: 0.78rem;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .card-twist {
+      margin: 0;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .card-best {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    /* Embedded Stage Modal */
+    .stage-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 13, 0.88);
+      backdrop-filter: blur(10px);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+    }
+
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+    }
+
+    .stage-frame {
+      flex: 1 1 auto;
+      width: 100%;
+      border: 1px solid var(--border-subtle);
+      border-top: none;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
+      background: #06080f;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-secondary);
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+  </style>
+</head>
+<body>
+  <div class="hub-shell">
+    <header class="hub-header">
+      <div class="hub-brand">
+        <h1>40-Game HTML5 Arcade Factory</h1>
+        <p>Zero-dependency daily-seeded web games built on the shared ArcadeSDK</p>
+      </div>
+      <div class="hub-meta">
+        <span class="badge" id="playable-count">0 / 40 Playable</span>
+        <span class="badge badge-warning" id="streak-badge">Streak: 0d</span>
+        <span class="badge" id="seed-badge">Seed: ----</span>
+      </div>
+    </header>
+
+    <section class="hub-controls">
+      <div class="search-box">
+        <input id="search-input" type="search" placeholder="Search 40 games, inspirations, twists..." autocomplete="off" />
+      </div>
+      <div class="filter-row" id="status-filters">
+        <button class="pill active" data-status="all">All</button>
+        <button class="pill" data-status="playable">Playable</button>
+        <button class="pill" data-status="planned">Planned</button>
+      </div>
+    </section>
+
+    <section class="filter-row" id="category-filters" style="margin-bottom: 20px;"></section>
+
+    <main class="games-grid" id="games-grid">
+      <div class="empty-state">Loading arcade catalog...</div>
+    </main>
+  </div>
+
+  <!-- Embedded Stage Modal -->
+  <div class="stage-overlay hidden" id="stage-overlay" role="dialog" aria-modal="true">
+    <div class="stage-bar">
+      <div class="hud-group">
+        <strong id="stage-title">Game</strong>
+        <span class="badge" id="stage-category">Arcade</span>
+      </div>
+      <div class="hud-group">
+        <a class="btn btn-sm" id="stage-direct-link" href="#" target="_blank" rel="noopener">Open Direct</a>
+        <button class="btn btn-sm btn-primary" id="stage-close">Close</button>
+      </div>
+    </div>
+    <iframe class="stage-frame" id="stage-frame" title="Arcade Game Stage"></iframe>
+  </div>
+
+  <script type="module" src="arcade.js"></script>
+</body>
+</html>

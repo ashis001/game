@@ -1,0 +1,16 @@
+{
+  "admitted": false,
+  "reasons": [
+    "foreground coverage 0.984 > 0.97 (no background to segment against — silhouette not isolable)"
+  ],
+  "provenance": {
+    "viewpoint": "reference",
+    "sourcePath": "/Users/nitishpradhan/Desktop/game/hero-model/views/front.png",
+    "width": 360,
+    "height": 925,
+    "foregroundCoverage": 0.9842,
+    "largestComponentFraction": 1.0,
+    "pHash": 16987164977941096587,
+    "duplicateOfHash": null
+  }
+}

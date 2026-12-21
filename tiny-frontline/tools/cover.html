@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Tiny Bastion cover</title>
+<script type="importmap">{ "imports": { "three": "../vendor/three.module.js", "three/addons/": "../vendor/addons/" } }</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: 'Trebuchet MS', 'Arial Rounded MT Bold', system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; }
+  .logo { position: fixed; left: 0; right: 0; text-align: center; font-weight: 900; line-height: .9; letter-spacing: .02em;
+    color: #ffd75e; -webkit-text-stroke: .045em #141d36; paint-order: stroke fill; text-shadow: 0 .07em 0 #141d36, 0 .14em .3em rgba(0,0,0,.45); }
+  .logo small { display: block; font-size: .3em; color: #fff; letter-spacing: .28em; margin-top: .35em; -webkit-text-stroke: .1em #141d36; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div style="position:fixed;inset:0;background:linear-gradient(180deg,rgba(12,22,48,.6) 0%,rgba(12,22,48,0) 32%,rgba(12,22,48,0) 80%,rgba(12,22,48,.35) 100%);z-index:1"></div>
+<div class="logo" id="logo" style="z-index:2">TINY BASTION<small>KINGDOM DEFENSE</small></div>
+<script type="module">
+import * as THREE from 'three';
+import { World, toWorld } from '../src/world.js';
+import { towerModel, enemyModel } from '../src/models.js';
+import { generateSector } from '../src/gen.js';
+import { pathCells } from '../src/core.js';
+
+const q = new URLSearchParams(location.search);
+const W = innerWidth, H = innerHeight, aspect = W / H;
+const logo = document.getElementById('logo');
+logo.style.fontSize = Math.min(W * (aspect < 1 ? 0.15 : 0.085), H * 0.13) + 'px';
+logo.style.top = (aspect < 1 ? H * 0.07 : H * 0.06) + 'px';
+
+const world = new World(document.getElementById('c'));
+world.pixelCap = 1; world.renderer.setPixelRatio(1);
+const L = generateSector(Number(q.get('seed') || 7), Number(q.get('n') || 1));
+world.buildLevel(L);
+world.padMeshes.forEach((m) => { m.userData.hover.material.opacity = 0; });
+
+// Stage a battle: towers on most plots, a column of raiders on the road.
+const types = ['rifle', 'artillery', 'rifle', 'emp', 'tank', 'sam', 'rifle', 'artillery'];
+L.pads.forEach(([x, y], i) => {
+  if (i % 5 === 4) return;
+  const t = towerModel(types[i % types.length], [2, 1, 2, 1, 0][i % 5]);
+  t.position.copy(toWorld(x, y)).setY(0.15);
+  t.rotation.y = Math.PI + (i * 0.7);
+  t.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  world.level.add(t);
+});
+const cells = [...pathCells(L.paths[0])].map((k) => k.split(',').map(Number));
+const order = ['inf', 'inf', 'mech', 'recon', 'inf', 'apc', 'medic', 'inf', 'tank', 'mech', 'inf', 'boss', 'inf', 'recon', 'mech', 'inf'];
+for (let i = 0; i < order.length; i++) {
+  const ci = 2 + i * Math.floor((cells.length - 6) / order.length);
+  const [x, y] = cells[ci], [nx, ny] = cells[Math.min(cells.length - 1, ci + 1)];
+  const e = enemyModel(order[i]);
+  e.scale.multiplyScalar(1.45);
+  e.position.copy(toWorld(x + (Math.random() - 0.5) * 0.2, y + (Math.random() - 0.5) * 0.2)).setY(0.1);
+  e.rotation.y = -Math.atan2(ny - y, nx - x);
+  world.level.add(e);
+}
+for (const [t, k] of [['heli', 0.35], ['jet', 0.55], ['heli', 0.7]]) {
+  const [x, y] = cells[Math.floor(cells.length * k)];
+  const e = enemyModel(t); e.scale.multiplyScalar(1.15);
+  e.position.copy(toWorld(x + 1.2, y - 1.2)).setY(0.1);
+  e.rotation.y = 0.4;
+  world.level.add(e);
+}
+world.zoom = Number(q.get('zoom') || (aspect < 1 ? 1.9 : aspect === 1 ? 1.5 : 1.12));
+world.pan.set(Number(q.get('px') || (aspect < 1 ? 3 : 0)), Number(q.get('py') || (aspect < 1 ? 0.6 : 0.3)));
+world.updateCamera();
+world.render();
+setTimeout(() => {
+  world.render();
+  // Freeze the frame into an <img> so screenshots never catch a cleared WebGL buffer.
+  const img = new Image(); img.src = world.renderer.domElement.toDataURL('image/png');
+  img.style.cssText = 'position:fixed;inset:0;width:100%;height:100%';
+  img.onload = () => { document.body.insertBefore(img, document.getElementById('logo')); world.renderer.domElement.remove(); document.title = 'ready'; };
+}, 300);
+</script>
+</body>
+</html>

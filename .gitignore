@@ -1,14 +1,36 @@
-# Godot cache and generated files
-.godot/
+# System files
+.DS_Store
 *.tmp
-# Build output (APKs, exports, test screenshots)
+# Things that can be rebuilt or downloaded again
+.godot/
 builds/
+android/
+node_modules/
+.venv/
+__pycache__/
+*.blend1
+/ph_downloads/
+/hero-model/build/
+/covers/video/*.webm
+# Unity caches
+/zombie-express-unity/Library/
+/zombie-express-unity/Temp/
+/zombie-express-unity/Logs/
+/zombie-express-unity/UserSettings/
 *.apk
 *.aab
-# Secrets that must never be committed
-*.keystore
+*.ipa
+# Private: device IDs, keys, local settings
+HANDOFF.md
+.claude/
 *.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
 .env*
-.DS_Store
-# Godot Android build template (installed by tools/build_play.sh)
-android/
+# Art whose source or sharing rights are not confirmed (see each ASSET_LICENSES.md)
+/zombie-express/assets/zombies/zombie_horde*
+/zombie-express/assets/environments/dead_oak*
+/zombie-express-unity/Assets/ZombieExpress/SourceModels/ZombieHorde*
+/zombie-express-unity/Assets/ZombieExpress/Resources/Models/DeadOak*

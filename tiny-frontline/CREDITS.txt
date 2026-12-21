@@ -1,0 +1,6 @@
+Tiny Frontline - 3D toy-soldier tower defense
+
+All models, effects, music and sound effects are generated procedurally in code.
+
+Third-party software:
+- three.js r187 (vendor/), MIT License, Copyright (c) 2010-2025 three.js authors. https://threejs.org

@@ -1,0 +1,128 @@
+{
+  "sourceImage": "/Users/nitishpradhan/Desktop/game/hero-model/views/front.png",
+  "overlayImage": "/Users/nitishpradhan/Desktop/game/hero-model/landmarks.png",
+  "overlayLegend": {
+    "C": "center symmetry axis",
+    "1..N": "head-unit horizontal ticks (blue, dashed)",
+    "H": "hairline guide (default fraction of the first head-unit band)",
+    "E": "eye line guide",
+    "N": "nose base guide",
+    "M": "mouth line guide",
+    "S": "shoulder line guide (default fraction, adjust to observed pose)",
+    "P": "hip line guide (default fraction, adjust to observed pose)",
+    "grayDashed": "rule-of-thirds compositional grid"
+  },
+  "anatomy": {
+    "styleHeads": 7.3,
+    "proportions": {
+      "headUnit": 0.137,
+      "torso": 3.1,
+      "legs": 3.9,
+      "shoulderWidth": 1.75,
+      "hipWidth": 1.3,
+      "evidenceRef": "views/front.png silhouette rows (figure y17-911 px, head crown y30 to chin y142 incl. hair ~125px); shoulders y195-245 width 230px incl. pauldron; crotch y640; boot cuff y720; sole y911"
+    },
+    "pose": {
+      "type": "neutral A-pose, symmetric stance, arms ~10deg abducted, hands relaxed at upper thigh",
+      "jointAngles": {
+        "neck": [
+          0,
+          0,
+          0
+        ],
+        "leftShoulder": [
+          0,
+          0,
+          -10
+        ],
+        "rightShoulder": [
+          0,
+          0,
+          10
+        ],
+        "leftElbow": [
+          0,
+          0,
+          0
+        ],
+        "rightElbow": [
+          0,
+          0,
+          0
+        ],
+        "leftWrist": [
+          0,
+          0,
+          0
+        ],
+        "rightWrist": [
+          0,
+          0,
+          0
+        ],
+        "leftHip": [
+          0,
+          0,
+          -4
+        ],
+        "rightHip": [
+          0,
+          0,
+          4
+        ],
+        "leftKnee": [
+          0,
+          0,
+          0
+        ],
+        "rightKnee": [
+          0,
+          0,
+          0
+        ],
+        "leftAnkle": [
+          0,
+          0,
+          0
+        ],
+        "rightAnkle": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "faceLandmarks": {
+      "hairline": 0.22,
+      "eyeLine": 0.56,
+      "eyeSpacing": 0.26,
+      "noseBase": 0.72,
+      "mouthLine": 0.84,
+      "earTop": 0.5,
+      "earBottom": 0.74,
+      "evidenceRef": "views/front.png head bbox x138-215 y30-142; eyes y~95, mouth y~127"
+    },
+    "features": [],
+    "confidence": 0.0,
+    "measurementsPx": {
+      "figureTopY": 17,
+      "soleY": 911,
+      "chinY": 142,
+      "shoulderY": 200,
+      "armpitY": 290,
+      "elbowY": 350,
+      "beltY": 352,
+      "wristY": 425,
+      "fingertipY": 500,
+      "crotchY": 640,
+      "bootCuffY": 720,
+      "ankleY": 845,
+      "footLengthSidePx": 136,
+      "torsoDepthChestSidePx": 95,
+      "centerXFront": 175,
+      "pxPerMeterAt178cm": 502
+    },
+    "source": "measured"
+  },
+  "authoringInstruction": "Open overlayImage and read the reference against its head-unit ticks, thirds grid, face-line guides, shoulder/hip lines, and center axis. Replace every null/placeholder value in anatomy with normalized coordinates or joint angles actually observed; the drawn guide lines are generic starting positions, not measurements."
+}

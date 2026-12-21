@@ -1,0 +1,14 @@
+# Godot cache and generated files
+.godot/
+*.tmp
+# Build output (APKs, exports, test screenshots)
+builds/
+*.apk
+*.aab
+# Secrets that must never be committed
+*.keystore
+*.jks
+.env*
+.DS_Store
+# Godot Android build template (installed by tools/build_play.sh)
+android/
