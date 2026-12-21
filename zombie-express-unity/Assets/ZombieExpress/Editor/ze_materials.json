@@ -1,0 +1,556 @@
+{
+ "_comment": "Single source of truth for the procedural-model materials (ZE_<name>). Read by Tools/build_train_assets.py (Blender), Tools/preview_station.py and Editor/ZEAssetPostprocessor.cs (Unity). Colours are linear multipliers on the texture; smooth = URP smoothness. maps = baked texture set beside a model (<maps>_albedo / _normal / _mask, mask: R metallic, A smoothness).",
+ "materials": [
+  {
+   "name": "Rust",
+   "tex": "metal_grey",
+   "tint": [
+    0.62,
+    0.62,
+    0.66
+   ],
+   "smooth": 0.32,
+   "metal": 0.3,
+   "tile": 2.2
+  },
+  {
+   "name": "RustDark",
+   "tex": "metal_grey",
+   "tint": [
+    0.42,
+    0.42,
+    0.44
+   ],
+   "smooth": 0.25,
+   "metal": 0.3,
+   "tile": 1.8
+  },
+  {
+   "name": "Iron",
+   "tex": "metal_grey",
+   "tint": [
+    0.5,
+    0.51,
+    0.54
+   ],
+   "smooth": 0.36,
+   "metal": 0.35,
+   "tile": 2.6
+  },
+  {
+   "name": "RustAccent",
+   "tex": "rust_brown",
+   "tint": [
+    0.85,
+    0.8,
+    0.76
+   ],
+   "smooth": 0.18,
+   "metal": 0.3,
+   "tile": 2.0
+  },
+  {
+   "name": "Corrugated",
+   "tex": "corrugated_grey",
+   "tint": [
+    0.78,
+    0.56,
+    0.44
+   ],
+   "smooth": 0.22,
+   "metal": 0.4,
+   "tile": 2.4
+  },
+  {
+   "name": "Planks",
+   "tex": "weathered_planks",
+   "tint": [
+    0.72,
+    0.7,
+    0.66
+   ],
+   "smooth": 0.1,
+   "metal": 0.0,
+   "tile": 2.4
+  },
+  {
+   "name": "Wood",
+   "tex": "weathered_planks",
+   "tint": [
+    0.66,
+    0.62,
+    0.56
+   ],
+   "smooth": 0.1,
+   "metal": 0.0,
+   "tile": 2.0
+  },
+  {
+   "name": "WoodDark",
+   "tex": "weathered_planks",
+   "tint": [
+    0.44,
+    0.4,
+    0.36
+   ],
+   "smooth": 0.08,
+   "metal": 0.0,
+   "tile": 1.6
+  },
+  {
+   "name": "Concrete",
+   "tex": "concrete_grey",
+   "tint": [
+    0.95,
+    0.95,
+    0.93
+   ],
+   "smooth": 0.12,
+   "metal": 0.0,
+   "tile": 3.0
+  },
+  {
+   "name": "ConcreteLt",
+   "tex": "cracked_concrete",
+   "tint": [
+    0.62,
+    0.62,
+    0.6
+   ],
+   "smooth": 0.12,
+   "metal": 0.0,
+   "tile": 4.0
+  },
+  {
+   "name": "Gravel",
+   "tex": "ballast",
+   "tint": [
+    1.0,
+    0.96,
+    0.9
+   ],
+   "smooth": 0.08,
+   "metal": 0.0,
+   "tile": 1.6
+  },
+  {
+   "name": "Brick",
+   "tex": "brick_worn",
+   "tint": [
+    0.95,
+    0.9,
+    0.86
+   ],
+   "smooth": 0.1,
+   "metal": 0.0,
+   "tile": 2.6
+  },
+  {
+   "name": "Plaster",
+   "tex": "plaster_worn",
+   "tint": [
+    0.9,
+    0.88,
+    0.84
+   ],
+   "smooth": 0.1,
+   "metal": 0.0,
+   "tile": 3.0
+  },
+  {
+   "name": "Steel",
+   "tex": "metal_grey",
+   "tint": [
+    0.34,
+    0.34,
+    0.37
+   ],
+   "smooth": 0.42,
+   "metal": 0.4,
+   "tile": 2.0
+  },
+  {
+   "name": "RailHead",
+   "tex": "",
+   "tint": [
+    0.42,
+    0.38,
+    0.34
+   ],
+   "smooth": 0.45,
+   "metal": 0.7,
+   "tile": 1
+  },
+  {
+   "name": "Olive",
+   "tex": "",
+   "tint": [
+    0.2,
+    0.22,
+    0.15
+   ],
+   "smooth": 0.28,
+   "metal": 0.2,
+   "tile": 1
+  },
+  {
+   "name": "Yellow",
+   "tex": "",
+   "tint": [
+    0.62,
+    0.45,
+    0.08
+   ],
+   "smooth": 0.4,
+   "metal": 0.1,
+   "tile": 1
+  },
+  {
+   "name": "Hazard",
+   "tex": "",
+   "tint": [
+    0.7,
+    0.52,
+    0.06
+   ],
+   "smooth": 0.35,
+   "metal": 0.0,
+   "tile": 1
+  },
+  {
+   "name": "Sandbag",
+   "tex": "",
+   "tint": [
+    0.11,
+    0.09,
+    0.06
+   ],
+   "smooth": 0.05,
+   "metal": 0.0,
+   "tile": 1
+  },
+  {
+   "name": "Glass",
+   "tex": "",
+   "tint": [
+    0.1,
+    0.13,
+    0.14
+   ],
+   "smooth": 0.88,
+   "metal": 0.2,
+   "tile": 1
+  },
+  {
+   "name": "WindowDark",
+   "tex": "",
+   "tint": [
+    0.035,
+    0.04,
+    0.045
+   ],
+   "smooth": 0.7,
+   "metal": 0.0,
+   "tile": 1
+  },
+  {
+   "name": "Ivy",
+   "tex": "",
+   "tint": [
+    0.035,
+    0.06,
+    0.02
+   ],
+   "smooth": 0.15,
+   "metal": 0.0,
+   "tile": 1
+  },
+  {
+   "name": "Red",
+   "tex": "",
+   "tint": [
+    0.4,
+    0.07,
+    0.04
+   ],
+   "smooth": 0.4,
+   "metal": 0.1,
+   "tile": 1
+  },
+  {
+   "name": "BlueGrey",
+   "tex": "",
+   "tint": [
+    0.22,
+    0.27,
+    0.3
+   ],
+   "smooth": 0.3,
+   "metal": 0.2,
+   "tile": 1
+  },
+  {
+   "name": "Black",
+   "tex": "",
+   "tint": [
+    0.03,
+    0.03,
+    0.03
+   ],
+   "smooth": 0.35,
+   "metal": 0.2,
+   "tile": 1
+  },
+  {
+   "name": "Brass",
+   "tex": "",
+   "tint": [
+    0.45,
+    0.34,
+    0.15
+   ],
+   "smooth": 0.6,
+   "metal": 1.0,
+   "tile": 1
+  },
+  {
+   "name": "Lamp",
+   "tex": "",
+   "tint": [
+    1.0,
+    0.85,
+    0.55
+   ],
+   "smooth": 0.8,
+   "metal": 0.0,
+   "tile": 1,
+   "emission": [
+    4.0,
+    3.2,
+    2.0
+   ]
+  },
+  {
+   "name": "Grass",
+   "tex": "grass_atlas",
+   "tint": [
+    0.72,
+    1.0,
+    0.62
+   ],
+   "smooth": 0.08,
+   "metal": 0.0,
+   "tile": 1,
+   "twoSided": true
+  },
+  {
+   "name": "IvyLt",
+   "tex": "",
+   "tint": [
+    0.07,
+    0.105,
+    0.035
+   ],
+   "smooth": 0.1,
+   "metal": 0.0,
+   "tile": 1
+  },
+  {
+   "name": "Paper",
+   "tex": "",
+   "tint": [
+    0.42,
+    0.4,
+    0.34
+   ],
+   "smooth": 0.1,
+   "metal": 0.0,
+   "tile": 1
+  },
+  {
+   "name": "Leaves",
+   "tex": "leaf_atlas",
+   "tint": [
+    0.85,
+    1.0,
+    0.75
+   ],
+   "smooth": 0.12,
+   "metal": 0.0,
+   "tile": 1,
+   "twoSided": true,
+   "clip": 0.4
+  },
+  {
+   "name": "Bark",
+   "tex": "bark_tree",
+   "tint": [
+    0.62,
+    0.58,
+    0.52
+   ],
+   "smooth": 0.12,
+   "metal": 0.0,
+   "tile": 1
+  },
+  {
+   "name": "Loco",
+   "tex": "",
+   "maps": "ArmoredLocomotive/loco",
+   "tint": [
+    1,
+    1,
+    1
+   ],
+   "smooth": 1.0,
+   "metal": 1.0,
+   "tile": 1.0
+  },
+  {
+   "name": "ZombieWorker",
+   "tex": "",
+   "maps": "ZombieWorker/z",
+   "tint": [
+    0.66,
+    0.62,
+    0.57
+   ],
+   "smooth": 1.0,
+   "metal": 0.0,
+   "tile": 1.0,
+   "twoSided": true
+  },
+  {
+   "name": "ZombieOld",
+   "tex": "",
+   "maps": "ZombieOld/z",
+   "tint": [
+    0.66,
+    0.62,
+    0.57
+   ],
+   "smooth": 1.0,
+   "metal": 0.0,
+   "tile": 1.0,
+   "twoSided": true
+  },
+  {
+   "name": "ZombieWoman",
+   "tex": "",
+   "maps": "ZombieWoman/z",
+   "tint": [
+    0.66,
+    0.62,
+    0.57
+   ],
+   "smooth": 1.0,
+   "metal": 0.0,
+   "tile": 1.0,
+   "twoSided": true
+  },
+  {
+   "name": "ZombieRunner",
+   "tex": "",
+   "maps": "ZombieRunner/z",
+   "tint": [
+    0.66,
+    0.62,
+    0.57
+   ],
+   "smooth": 1.0,
+   "metal": 0.0,
+   "tile": 1.0,
+   "twoSided": true
+  },
+  {
+   "name": "ZombieBrute",
+   "tex": "",
+   "maps": "ZombieBrute/z",
+   "tint": [
+    0.66,
+    0.62,
+    0.57
+   ],
+   "smooth": 1.0,
+   "metal": 0.0,
+   "tile": 1.0,
+   "twoSided": true
+  },
+  {
+   "name": "ZombieSpitter",
+   "tex": "",
+   "maps": "ZombieSpitter/z",
+   "tint": [
+    0.66,
+    0.62,
+    0.57
+   ],
+   "smooth": 1.0,
+   "metal": 0.0,
+   "tile": 1.0,
+   "twoSided": true
+  },
+  {
+   "name": "ZombieExploder",
+   "tex": "",
+   "maps": "ZombieExploder/z",
+   "tint": [
+    0.66,
+    0.62,
+    0.57
+   ],
+   "smooth": 1.0,
+   "metal": 0.0,
+   "tile": 1.0,
+   "twoSided": true
+  },
+  {
+   "name": "ZombieScreamer",
+   "tex": "",
+   "maps": "ZombieScreamer/z",
+   "tint": [
+    0.66,
+    0.62,
+    0.57
+   ],
+   "smooth": 1.0,
+   "metal": 0.0,
+   "tile": 1.0,
+   "twoSided": true
+  },
+  {
+   "name": "SoreGreen",
+   "tex": "",
+   "tint": [
+    0.3,
+    0.42,
+    0.06
+   ],
+   "smooth": 0.75,
+   "metal": 0.0,
+   "tile": 1.0,
+   "emission": [
+    0.27,
+    0.378,
+    0.054
+   ]
+  },
+  {
+   "name": "SoreOrange",
+   "tex": "",
+   "tint": [
+    0.62,
+    0.2,
+    0.03
+   ],
+   "smooth": 0.75,
+   "metal": 0.0,
+   "tile": 1.0,
+   "emission": [
+    0.558,
+    0.18000000000000002,
+    0.027
+   ]
+  }
+ ]
+}
