@@ -1,0 +1,22 @@
+19896 triangles, 33 separate pieces, 0.318 x 0.222 x 0.168 m, skeleton no, 0 movements
+ok     TRIANGLES: 19896 of 20000
+ok     GROUND: lowest point at 0.001, y up
+ok     DEAD TRIANGLES: 0 without area
+ok     INSIDE OUT: 0 pieces 
+ok     TWICE: 0 pieces lie in the same place 
+ok     NO COLOUR: every part has a colour
+ok     FLOATING: 0 pieces touch nothing (gap over 1.3 mm) 
+note   OPEN EDGES: 0 pieces with a small hole . Close it, or cover it, or check it is a hem
+
+LOOK at each line close up, front and side. It is done when every line has been seen without a fault.
+    1 x Can_body/Iron                   241.4 mm  {label:'Iron', at:[-0.037,0.000,0.074], size:0.531, turn:0}
+    2 x Can_handles/Iron                142.0 mm  {label:'Iron', at:[0.002,-0.002,0.171], size:0.312, turn:0}
+    1 x Can_rose/Iron                    63.1 mm  {label:'Iron', at:[-0.164,-0.006,0.142], size:0.139, turn:0}
+    1 x Can_handles/Iron                 59.8 mm  {label:'Iron', at:[-0.095,-0.000,0.109], size:0.131, turn:0}
+    4 x Can_sprout/Paint                 29.9 mm  {label:'Paint', at:[0.005,-0.076,0.050], size:0.066, turn:0}
+    4 x Can_sprout/Paint                 23.8 mm  {label:'Paint', at:[-0.007,-0.072,0.074], size:0.052, turn:0}
+    2 x Can_handles/Iron                  9.9 mm  {label:'Iron', at:[-0.019,0.070,0.126], size:0.022, turn:180}
+    9 x Can_rose/Iron                     3.8 mm  {label:'Iron', at:[-0.174,0.003,0.151], size:0.008, turn:180}
+    9 x Can_rose/Iron                     3.6 mm  {label:'Iron', at:[-0.169,0.010,0.156], size:0.008, turn:180}
+
+RESULT no fault in the numbers. Now the pictures.

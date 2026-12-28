@@ -1,0 +1,62 @@
+2915658 triangles, 295 separate pieces, 0.798 x 1.142 x 0.481 m, skeleton no, 1 movements
+ok     TRIANGLES: 2915658 of 3000000
+ok     GROUND: lowest point at 0.000, y up
+ok     DEAD TRIANGLES: 314 without area
+ok     INSIDE OUT: 0 pieces 
+ok     TWICE: 0 pieces lie in the same place 
+ok     NO COLOUR: every part has a colour
+ok     FLOATING: 0 pieces touch nothing (gap over 4.6 mm) 
+note   OPEN EDGES: 7 pieces with a small hole Hands/Skin at (-0.329, -0.000, 0.477), 153.9 mm; Hat_brim/Cloth at (-0.004, -0.013, 0.960), 509.9 mm; Scarf/Cloth at (0.001, -0.009, 0.732), 318.7 mm; Head/Skin at (0.000, -0.004, 0.868), 419.8 mm .... Close it, or cover it, or check it is a hem
+ok     SHOULDER left: arm or sleeve and chest are one surface
+ok     HAND left: 2 loose finger-sized pieces
+ok     SHOULDER right: arm or sleeve and chest are one surface
+ok     HAND right: 1 loose finger-sized pieces
+ok     NOSE: part of the face
+
+LOOK at each line close up, front and side. It is done when every line has been seen without a fault.
+    1 x Shirt/Cloth                     664.9 mm  {label:'Cloth', at:[0.000,-0.008,0.548], size:1.463, turn:0}
+    1 x Poncho/Cloth                    615.7 mm  {label:'Cloth', at:[-0.000,0.005,0.521], size:1.355, turn:180}
+    1 x Hat_brim/Cloth                  509.9 mm  {label:'Cloth', at:[-0.004,-0.013,0.960], size:1.122, turn:0}
+    1 x Head/Skin                       419.8 mm  {label:'Skin', at:[0.000,-0.004,0.868], size:0.924, turn:180}
+    1 x Trousers/Cloth                  362.9 mm  {label:'Cloth', at:[0.000,-0.014,0.315], size:0.798, turn:0}
+    1 x Hood/Cloth                      345.2 mm  {label:'Cloth', at:[0.000,0.058,0.692], size:0.760, turn:180}
+    2 x Strap/Leather                   341.5 mm  {label:'Leather', at:[0.008,-0.106,0.566], size:0.751, turn:0}
+    1 x Hat/Cloth                       323.4 mm  {label:'Cloth', at:[-0.000,0.044,1.042], size:0.711, turn:180}
+    3 x Scarf/Cloth                     253.2 mm  {label:'Cloth', at:[0.000,-0.015,0.771], size:0.557, turn:0}
+    1 x Hat_band/Cloth                  295.1 mm  {label:'Cloth', at:[-0.000,0.011,1.011], size:0.649, turn:180}
+    1 x Hair_cap/Hair                   271.5 mm  {label:'Hair', at:[0.000,0.033,0.946], size:0.597, turn:180}
+    2 x Bags/Leather                    174.5 mm  {label:'Leather', at:[0.199,-0.059,0.390], size:0.384, turn:0}
+    2 x Boots/Leather                   172.2 mm  {label:'Leather', at:[0.105,-0.026,0.066], size:0.379, turn:0}
+    1 x Scarf/Cloth                     169.6 mm  {label:'Cloth', at:[0.104,-0.126,0.644], size:0.373, turn:0}
+    4 x Hair/Hair                       161.0 mm  {label:'Hair', at:[-0.089,-0.072,0.960], size:0.354, turn:0}
+    2 x Hands/Skin                      153.9 mm  {label:'Skin', at:[0.329,-0.000,0.477], size:0.339, turn:180}
+   33 x Hair/Hair                       103.0 mm  {label:'Hair', at:[0.114,0.097,0.869], size:0.227, turn:180}
+    1 x Embroidery/Leaf                 115.7 mm  {label:'Leaf', at:[-0.121,-0.144,0.430], size:0.255, turn:0}
+    2 x Ankles/Skin                     100.8 mm  {label:'Skin', at:[0.092,0.003,0.115], size:0.222, turn:180}
+   19 x Hair/Hair                        68.6 mm  {label:'Hair', at:[0.152,0.063,0.880], size:0.151, turn:180}
+    2 x Patches/Cloth                    72.1 mm  {label:'Cloth', at:[0.108,-0.090,0.241], size:0.159, turn:0}
+    1 x Strap/Leather                    70.1 mm  {label:'Leather', at:[-0.014,-0.147,0.585], size:0.154, turn:0}
+    2 x Hat_acorn/Wood                   68.7 mm  {label:'Wood', at:[0.133,-0.099,1.084], size:0.151, turn:0}
+    1 x Buckles/Metal                    65.9 mm  {label:'Metal', at:[-0.033,-0.143,0.606], size:0.145, turn:0}
+    2 x Cuffs/Cloth                      59.5 mm  {label:'Cloth', at:[0.316,0.011,0.507], size:0.131, turn:180}
+    6 x Embroidery/Leaf                  54.9 mm  {label:'Leaf', at:[0.069,-0.165,0.384], size:0.121, turn:0}
+    3 x Scarf/Cloth                      57.1 mm  {label:'Cloth', at:[0.139,-0.180,0.538], size:0.126, turn:0}
+    2 x Lacing/Leather                   55.2 mm  {label:'Leather', at:[0.001,-0.132,0.638], size:0.121, turn:0}
+    2 x Eyes/Eye                         53.8 mm  {label:'Eye', at:[0.058,-0.099,0.900], size:0.118, turn:0}
+    4 x Lashes_brows/Hair                53.5 mm  {label:'Hair', at:[0.061,-0.121,0.949], size:0.118, turn:0}
+   15 x Scarf/Cloth                      49.5 mm  {label:'Cloth', at:[0.154,0.176,0.485], size:0.109, turn:180}
+   42 x Embroidery/Leaf                  38.4 mm  {label:'Leaf', at:[0.193,0.107,0.539], size:0.085, turn:180}
+    6 x Laces/Leather                    39.2 mm  {label:'Leather', at:[0.127,-0.073,0.072], size:0.086, turn:0}
+    3 x Buckles/Metal                    37.8 mm  {label:'Metal', at:[0.238,-0.096,0.371], size:0.083, turn:0}
+   48 x Embroidery/Leaf                  25.1 mm  {label:'Leaf', at:[-0.265,0.048,0.639], size:0.055, turn:180}
+   12 x Laces/Leather                    30.9 mm  {label:'Leather', at:[-0.120,-0.055,0.076], size:0.068, turn:0}
+    1 x Strap/Leather                    32.3 mm  {label:'Leather', at:[-0.011,-0.153,0.582], size:0.071, turn:0}
+    2 x Buckles/Metal                    28.0 mm  {label:'Metal', at:[0.239,-0.097,0.371], size:0.062, turn:0}
+    1 x Hat_acorn/Wood                   21.5 mm  {label:'Wood', at:[0.142,-0.103,1.108], size:0.047, turn:0}
+   14 x Embroidery/Leaf                  19.3 mm  {label:'Leaf', at:[0.199,-0.056,0.585], size:0.042, turn:0}
+    1 x Patches/Cloth                    13.3 mm  {label:'Cloth', at:[0.143,-0.078,0.219], size:0.029, turn:0}
+   39 x Patches/Cloth                    12.2 mm  {label:'Cloth', at:[-0.097,-0.093,0.210], size:0.027, turn:0}
+    2 x Laces/Leather                    12.1 mm  {label:'Leather', at:[0.116,-0.045,0.104], size:0.027, turn:0}
+    4 x Buckles/Metal                    11.8 mm  {label:'Metal', at:[0.132,-0.129,0.428], size:0.026, turn:0}
+
+RESULT no fault in the numbers. Now the pictures.

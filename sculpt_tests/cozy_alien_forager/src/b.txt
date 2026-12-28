@@ -1,0 +1,31 @@
+Cuffs 0.2s
+Soles 0.1s
+Loops 0.0s
+Hands 0.4s
+Laces 0.0s
+FLAT in Buttons: 4% of it has no surface, a piece has collapsed
+Buttons 0.0s
+Stars 0.2s
+Eyes 0.7s
+TurnUps 0.2s
+Straps 0.1s
+FLAT in BagStuds: 6% of it has no surface, a piece has collapsed
+BagStuds 0.0s
+Sweater 2.1s
+Boots 0.2s
+BagStrap 0.1s
+Tail 0.5s
+Head 3.7s
+Overalls 1.9s
+Collar 0.2s
+Bag 3.1s
+Head 221707, Eyes 53748, Sweater 147396, Cuffs 32706, Hands 49148, Overalls 174560, TurnUps 52789, Boots 53417, Soles 32078, Laces 1008, Collar 52586, Straps 4444, BagStrap 4422, Loops 2824, Buttons 3604, Bag 61660, BagStuds 4328, Tail 32312, Stars 26124
+size 0.731 x 0.491 x 0.966 m
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_forager/forager.glb  2021040 triangles  52.6 MB
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_forager/forager.html  drawn with three.js
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_forager/light_match0_raw.png
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_forager/light_match1_raw.png
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_forager/light_match2_raw.png
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_forager/forager.glb
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_forager/forager.html
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_forager/sheet.png

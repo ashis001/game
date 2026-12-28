@@ -1,0 +1,10 @@
+Make a 3D model of a Pixar-style cartoon boy: Toby, age 23. His character sheet is toby_sheet.png in this folder.
+
+Use 3D_MODEL_GUIDE.md in this folder as your only guide. Read it and follow it. The look is high-poly (smooth and detailed), Pixar-style cartoon. Make one still model of Toby in a relaxed standing pose, like the first two figures on the sheet, without the backpack.
+
+Work alone until you are finished: nobody can answer questions. Stay inside this folder. Do not use git, and do not download or install anything.
+
+When you are finished, put these in the folder "final":
+- toby.glb, the model
+- front.png, side.png, back.png, three_quarter.png and face.png, pictures of the finished model
+- report.md, a short note: what you made, which tool you used, and what still differs from the sheet

@@ -1,0 +1,36 @@
+29 parts, 29 lines
+LIST   Jacket body front, view 0: the box holds 39% of the figure. Divide it into smaller parts
+LIST   view 0: 17% of the figure belongs to no part (blue in /Users/nitishpradhan/Desktop/game/sculpt_tests/man_in_suit/parts_map0.png), for example at pixel 374,386
+LIST   Jacket side, view 1: the box holds 47% of the figure. Divide it into smaller parts
+LIST   view 1: 43% of the figure belongs to no part (blue in /Users/nitishpradhan/Desktop/game/sculpt_tests/man_in_suit/parts_map1.png), for example at pixel 731,372
+LIST   Jacket back, view 2: the box holds 54% of the figure. Divide it into smaller parts
+LIST   view 2: 51% of the figure belongs to no part (blue in /Users/nitishpradhan/Desktop/game/sculpt_tests/man_in_suit/parts_map2.png), for example at pixel 1110,363
+
+WEAK   Trousers back (view 2)  ../work/test4/29_Trousers_back_v2.png
+         LINES: 48% of the drawn lines are not in the model
+         PLAIN: largest empty place 4.0% of the height, sheet 2.6%; amount of detail 0.86 of the sheet
+WEAK   Sleeve back right (view 2)  ../work/test4/26_Sleeve_back_right_v2.png
+         LINES: 39% of the drawn lines are not in the model
+         PLAIN: largest empty place 3.3% of the height, sheet 1.9%; amount of detail 0.77 of the sheet
+WEAK   Trousers front (view 0)  ../work/test4/14_Trousers_front_v0.png
+         LINES: 34% of the drawn lines are not in the model
+         PLAIN: largest empty place 3.5% of the height, sheet 3.8%; amount of detail 0.62 of the sheet
+WEAK   Trousers side (view 1)  ../work/test4/20_Trousers_side_v1.png
+         LINES: 24% of the drawn lines are not in the model
+         PLAIN: largest empty place 2.1% of the height, sheet 2.3%; amount of detail 0.54 of the sheet
+WEAK   Sleeve right of picture (view 0)  ../work/test4/10_Sleeve_right_of_picture_v0.png
+         LINES: 29% of the drawn lines are not in the model
+WEAK   Hand back right (view 2)  ../work/test4/28_Hand_back_right_v2.png
+         SHAPE: only 69% of its outline agrees
+WEAK   Shoes side (view 1)  ../work/test4/21_Shoes_side_v1.png
+         SHAPE: only 70% of its outline agrees
+WEAK   Hand back left (view 2)  ../work/test4/27_Hand_back_left_v2.png
+         SHAPE: only 70% of its outline agrees
+WEAK   Hand right of picture (view 0)  ../work/test4/12_Hand_right_of_picture_v0.png
+         SHAPE: only 76% of its outline agrees
+WEAK   Hand left of picture (view 0)  ../work/test4/11_Hand_left_of_picture_v0.png
+         SHAPE: only 79% of its outline agrees
+WEAK   Jacket body front (view 0)  ../work/test4/08_Jacket_body_front_v0.png
+         PLAIN: largest empty place 4.2% of the height, sheet 3.0%; amount of detail 0.83 of the sheet
+
+18 of 29 parts are close, 11 weak, 6 things to do in the list. Table: ../work/test4/result.md

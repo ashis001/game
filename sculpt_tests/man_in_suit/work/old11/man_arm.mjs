@@ -1,0 +1,9 @@
+// the middle line of an arm in sheet pixels, thickness of the sleeve and distance to it
+import {V,clamp,spline,sstep,smax} from './kit.mjs';import {loft} from './body.mjs';import {tab} from './man_base.mjs';
+export const ARM=[[72,746,280],[80,747,292],[90,748,305.5],[101.5,749,323],[113.5,749,344.5],[124,748,364],[137,746,381.5],[151,742.5,399],[165.6,738.5,416],[174.5,736,428]];
+export const armS=spline(ARM),armN=90,armT=[...Array(armN+1).keys()].map(i=>armS(i/armN)),armR=tab([[0,24],[.12,24.4],[.3,21.8],[.45,21],[.56,21.6],[.75,21.2],[.9,20.2],[1,20]]);
+export const armAt=(x,s,r)=>{let b=1e9,bi=0,bt=0;for(let i=0;i<armN;i++){const a=armT[i],c=armT[i+1],d=V.sub(c,a),p=V.sub([x,s,r],a),t=clamp(V.dot(p,d)/V.dot(d,d)),q=V.len(V.sub(p,V.mul(d,t)));if(q<b){b=q;bi=i;bt=t;}}const v=(bi+bt)/armN,c=V.mix(armT[bi],armT[bi+1],bt),d=V.norm(V.sub(armT[bi+1],armT[bi]));return{d:b,v,q:V.sub([x,s,r],c),dir:d};};
+const body0=loft([[222,0,24,716,757,2],[230,0,32,708,764,2],[238,0,46,703,771,2],[247,0,65,699,777,2.1],[256,0,78,696,781,2.2],[268,0,81,690,786,2.3],[284,0,79.5,685,789,2.4],[300,0,77.5,680,790,2.4],[320,0,76,676,790,2.4],[340,0,74.8,673,789,2.4],[372,0,73,670.5,787,2.4],[396,0,74.5,669.5,784,2.4],[416,0,78,668,783,2.4],[440,0,82,667,786,2.4],[465,0,86,667,789.5,2.4],[498,0,88.5,668,791,2.4]]);
+// side view of the sheet: the chest is round (the lapel lies further back than the shirt) and the shoulder slopes from the neck down to the front
+const ridge=tab([[0,217],[24,221],[32,229],[46,237],[69,246],[79,254],[87,268]]),drop=tab([[690,52],[697,42],[706,32],[718,22],[730,13],[740,6],[752,0],[768,0],[780,8],[790,24]]);
+export const body=(x,s,r)=>{const sh=15*sstep(22,72,x)*sstep(350,275,r)*sstep(758,720,s);const d=body0(x,s-sh,r);return r<330&&d>-30?smax(d,(ridge(x)+drop(s)-r)*.8,7):d;};

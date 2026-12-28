@@ -1,0 +1,46 @@
+2 view0_row1_col2.png: describe both halves, eight words or more each
+3 view0_row1_col3.png: describe both halves, eight words or more each
+4 view0_row2_col1.png: describe both halves, eight words or more each
+5 view0_row2_col2.png: describe both halves, eight words or more each
+6 view0_row2_col3.png: describe both halves, eight words or more each
+7 view0_row3_col1.png: describe both halves, eight words or more each
+7 view0_row3_col1.png: OPEN: cloth is even ribs, the sheet has loose hand-drawn knit strokes
+8 view0_row3_col2.png: describe both halves, eight words or more each
+8 view0_row3_col2.png: OPEN: fold above the crotch still clearly darker than drawn, buttons 1 px smaller
+9 view0_row3_col3.png: describe both halves, eight words or more each
+11 view0_row4_col2.png: describe both halves, eight words or more each
+11 view0_row4_col2.png: OPEN: soles are flat below, the drawing curves them 3 px because it looks from above
+12 view0_row4_col3.png: describe both halves, eight words or more each
+12 view0_row4_col3.png: copied from line 6
+14 view1_row1_col2.png: describe both halves, eight words or more each
+18 view1_row3_col2.png: OPEN: arm and bag follow front and back; the tail is a true miss of about 4 px
+19 view1_row4_col1.png: describe both halves, eight words or more each
+19 view1_row4_col1.png: ASK needs a reason
+20 view1_row4_col2.png: describe both halves, eight words or more each
+20 view1_row4_col2.png: OPEN: side seam hidden among the ribs, wrinkle at the back edge missing
+21 view2_row1_col1.png: describe both halves, eight words or more each
+21 view2_row1_col1.png: copied from line 12
+22 view2_row1_col2.png: describe both halves, eight words or more each
+22 view2_row1_col2.png: copied from line 21
+23 view2_row1_col3.png: describe both halves, eight words or more each
+23 view2_row1_col3.png: copied from line 22
+24 view2_row2_col1.png: describe both halves, eight words or more each
+24 view2_row2_col1.png: copied from line 23
+25 view2_row2_col2.png: describe both halves, eight words or more each
+25 view2_row2_col2.png: copied from line 24
+26 view2_row2_col3.png: describe both halves, eight words or more each
+26 view2_row2_col3.png: copied from line 25
+27 view2_row3_col1.png: describe both halves, eight words or more each
+27 view2_row3_col1.png: copied from line 26
+28 view2_row3_col2.png: describe both halves, eight words or more each
+28 view2_row3_col2.png: copied from line 27
+29 view2_row3_col3.png: describe both halves, eight words or more each
+29 view2_row3_col3.png: copied from line 28
+30 view2_row4_col1.png: describe both halves, eight words or more each
+31 view2_row4_col2.png: describe both halves, eight words or more each
+31 view2_row4_col2.png: OPEN: sole still a separate darker band, boot shaft darker than the sheet, ribs dark near the seat
+32 view2_row4_col3.png: describe both halves, eight words or more each
+32 view2_row4_col3.png: copied from line 29
+32 view2_row4_col3.png: OPEN: ribs on the outer hip still curve inwards, on the sheet they run straight
+
+32 windows: 18 same, 7 open, 7 for the user, 44 still to do

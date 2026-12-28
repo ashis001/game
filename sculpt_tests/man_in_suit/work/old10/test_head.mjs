@@ -1,0 +1,3 @@
+import {Model} from './kit.mjs';import {head} from './man_head.mjs';import {P} from './man_base.mjs';
+const M=new Model(process.argv[2]),Q=+(process.argv[3]||1);head(M,Q);const c=P(0,725,178);
+M.done({closeups:[{at:P(0,700,182),size:.3,turn:0,high:0},{at:P(0,705,182),size:.3,turn:-30,high:0},{at:P(0,725,182),size:.3,turn:90,high:0},{at:P(0,725,182),size:.3,turn:-90,high:0}],match:[{image:'../reference/sheet_calm.png',crop:[285,105,120,140],k:.0028,cx:344.5,ground:760,turn:0},{image:'../reference/sheet_calm.png',crop:[668,105,120,140],k:.0028,cx:733,ground:760,turn:270}],backdrop:[.42,.4,.36]});

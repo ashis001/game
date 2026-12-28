@@ -1,0 +1,43 @@
+3733594 triangles, 5737 separate pieces, 1.225 x 1.842 x 0.291 m, skeleton no, 0 movements
+ok     GROUND: lowest point at 0.000, y up
+ok     DEAD TRIANGLES: 530 without area
+ok     INSIDE OUT: 0 pieces 
+ok     TWICE: 0 pieces lie in the same place 
+ok     NO COLOUR: every part has a colour
+ok     BACK TO FRONT: 0 pieces show only their back 
+ok     FLOATING: 0 pieces touch nothing (gap over 7.4 mm) 
+note   OPEN EDGES: 6 pieces with a small hole Hands/Skin at (-0.509, -0.017, 0.968), 241.2 mm; Head/Skin at (0.000, -0.019, 1.615), 380.8 mm; Eyes/Eye at (-0.034, -0.082, 1.672), 51.8 mm; Buckle/Metal at (-0.004, -0.128, 0.991), 51.1 mm .... Close it, or cover it, or check it is a hem
+
+LOOK at each line close up, front and side. It is done when every line has been seen without a fault.
+    1 x Jacket/Cloth                   1000.1 mm  {label:'Cloth', at:[-0.000,-0.003,1.203], size:2.200, turn:180}
+    1 x Trousers/Cloth                  906.0 mm  {label:'Cloth', at:[-0.000,-0.002,0.546], size:1.993, turn:180}
+    1 x Shirt/Cloth                     574.1 mm  {label:'Cloth', at:[-0.000,-0.007,1.284], size:1.263, turn:180}
+    1 x Head/Skin                       380.8 mm  {label:'Skin', at:[0.000,-0.019,1.615], size:0.838, turn:0}
+    1 x Belt/Leather                    342.2 mm  {label:'Leather', at:[0.000,-0.009,0.991], size:0.753, turn:180}
+    2 x Hands/Skin                      241.2 mm  {label:'Skin', at:[0.509,-0.017,0.968], size:0.531, turn:0}
+    2 x Shoes/Leather                   227.0 mm  {label:'Leather', at:[0.121,0.001,0.063], size:0.499, turn:180}
+    1 x HairCap/Hair                    223.8 mm  {label:'Hair', at:[0.000,-0.013,1.746], size:0.492, turn:180}
+    1 x ShirtCollar/Cloth               191.8 mm  {label:'Cloth', at:[0.000,-0.009,1.524], size:0.422, turn:180}
+   45 x Curls/Hair                      102.5 mm  {label:'Hair', at:[-0.057,-0.076,1.773], size:0.225, turn:0}
+    2 x Cuffs/Cloth                      89.5 mm  {label:'Cloth', at:[0.458,0.002,1.026], size:0.197, turn:180}
+  208 x Curls/Hair                       62.0 mm  {label:'Hair', at:[0.050,-0.064,1.791], size:0.136, turn:0}
+    2 x Socks/Cloth                      77.4 mm  {label:'Cloth', at:[0.111,0.057,0.098], size:0.170, turn:180}
+  507 x Curls/Hair                       43.4 mm  {label:'Hair', at:[0.077,0.026,1.744], size:0.096, turn:180}
+    2 x Eyes/Eye                         51.8 mm  {label:'Eye', at:[0.034,-0.082,1.672], size:0.114, turn:0}
+    2 x Buckle/Metal                     51.1 mm  {label:'Metal', at:[-0.004,-0.128,0.991], size:0.112, turn:0}
+    7 x BeltLoops/Cloth                  49.4 mm  {label:'Cloth', at:[-0.092,-0.115,0.991], size:0.109, turn:0}
+    2 x Lashes/Hair                      42.1 mm  {label:'Hair', at:[0.041,-0.091,1.676], size:0.093, turn:0}
+  108 x Curls/Hair                       31.2 mm  {label:'Hair', at:[-0.076,0.042,1.717], size:0.069, turn:180}
+    2 x Lashes/Hair                      30.3 mm  {label:'Hair', at:[0.040,-0.095,1.668], size:0.067, turn:0}
+   20 x Laces/Cloth                      26.0 mm  {label:'Cloth', at:[0.123,-0.037,0.076], size:0.057, turn:0}
+    3 x Curls/Hair                       19.7 mm  {label:'Hair', at:[-0.090,-0.035,1.763], size:0.043, turn:0}
+    2 x Buttons/Shell                    16.8 mm  {label:'Shell', at:[-0.087,-0.130,1.040], size:0.037, turn:0}
+    4 x Laces/Cloth                      14.1 mm  {label:'Cloth', at:[-0.111,-0.061,0.105], size:0.037, turn:0}
+    9 x Buttons/Shell                    10.9 mm  {label:'Shell', at:[0.002,-0.099,1.427], size:0.037, turn:0}
+  483 x Beard/Hair                        8.8 mm  {label:'Hair', at:[0.081,0.045,1.689], size:0.037, turn:180}
+ 2427 x Beard/Hair                        6.6 mm  {label:'Hair', at:[-0.073,-0.030,1.612], size:0.037, turn:0}
+ 1503 x Beard/Hair                        4.2 mm  {label:'Hair', at:[0.020,-0.068,1.553], size:0.037, turn:0}
+  381 x Beard/Hair                        2.9 mm  {label:'Hair', at:[0.000,0.054,1.604], size:0.037, turn:180}
+    7 x Beard/Hair                        1.9 mm  {label:'Hair', at:[0.027,-0.111,1.612], size:0.037, turn:0}
+
+RESULT no fault in the numbers. Now the pictures.

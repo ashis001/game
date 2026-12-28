@@ -1,0 +1,6 @@
+// the middle line of an arm in sheet pixels, thickness of the sleeve and distance to it
+import {V,clamp,spline} from './kit.mjs';import {loft} from './body.mjs';import {tab} from './man_base.mjs';
+export const ARM=[[72,755,280],[80,756,292],[90,756,305.5],[101.5,756,323],[113.5,754,344.5],[124,751,364],[137,748.5,381.5],[151,745,399],[165.6,742.5,416],[174.5,741,428]];
+export const armS=spline(ARM),armN=90,armT=[...Array(armN+1).keys()].map(i=>armS(i/armN)),armR=tab([[0,24],[.12,24.4],[.3,21.8],[.45,21],[.56,21.6],[.75,21.2],[.9,20.2],[1,20]]);
+export const armAt=(x,s,r)=>{let b=1e9,bi=0,bt=0;for(let i=0;i<armN;i++){const a=armT[i],c=armT[i+1],d=V.sub(c,a),p=V.sub([x,s,r],a),t=clamp(V.dot(p,d)/V.dot(d,d)),q=V.len(V.sub(p,V.mul(d,t)));if(q<b){b=q;bi=i;bt=t;}}const v=(bi+bt)/armN,c=V.mix(armT[bi],armT[bi+1],bt),d=V.norm(V.sub(armT[bi+1],armT[bi]));return{d:b,v,q:V.sub([x,s,r],c),dir:d};};
+export const body=loft([[222,0,24,716,757,2],[230,0,32,708,764,2],[238,0,46,703,771,2],[247,0,65,699,777,2.1],[256,0,78,696,781,2.2],[268,0,81,690,786,2.3],[284,0,79.5,685,789,2.4],[300,0,77.5,680,790,2.4],[320,0,76,676,790,2.4],[340,0,74.8,673,789,2.4],[372,0,73,670.5,787,2.4],[396,0,74.5,669.5,784,2.4],[416,0,78,668,783,2.4],[440,0,82,667,786,2.4],[465,0,86,667,789.5,2.4],[498,0,88.5,668,791,2.4]]);

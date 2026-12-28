@@ -1,0 +1,17 @@
+19896 triangles, 4 separate pieces, 0.184 x 0.305 x 0.184 m, skeleton no, 0 movements
+ok     TRIANGLES: 19896 of 20000
+ok     GROUND: lowest point at 0.002, y up
+ok     DEAD TRIANGLES: 0 without area
+ok     INSIDE OUT: 0 pieces 
+ok     TWICE: 0 pieces lie in the same place 
+ok     NO COLOUR: every part has a colour
+ok     FLOATING: 0 pieces touch nothing (gap over 1.2 mm) 
+note   OPEN EDGES: 1 pieces with a small hole Lantern_ring/Iron at (0.000, -0.000, 0.279), 56.4 mm. Close it, or cover it, or check it is a hem
+
+LOOK at each line close up, front and side. It is done when every line has been seen without a fault.
+    1 x Lantern_frame/Wood              255.9 mm  {label:'Wood', at:[0.000,0.000,0.130], size:0.563, turn:0}
+    1 x Lantern_light/Glow              122.4 mm  {label:'Glow', at:[0.000,-0.000,0.091], size:0.269, turn:0}
+    1 x Lantern_ring/Iron                56.4 mm  {label:'Iron', at:[0.000,-0.000,0.279], size:0.124, turn:0}
+    1 x Lantern_ring/Iron                10.8 mm  {label:'Iron', at:[0.000,-0.000,0.256], size:0.024, turn:0}
+
+RESULT no fault in the numbers. Now the pictures.

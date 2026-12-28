@@ -1,0 +1,4 @@
+import fs from 'fs';const g=fs.readFileSync(process.argv[2]);const L=g.readUInt32LE(12),j=JSON.parse(g.slice(20,20+L)),o=28+L;const [r0,r1]=[+process.argv[4]||335,+process.argv[5]||390],y0=+process.argv[6]||-99,y1=+process.argv[7]||0;
+for(const n of process.argv[3].split(',')){const m=j.meshes[j.nodes.find(q=>q.name===n).mesh].primitives[0],a=j.accessors[m.attributes.POSITION],b=j.bufferViews[a.bufferView],s=b.byteStride||12,P={};
+for(let i=0;i<a.count;i++){const k=o+(b.byteOffset||0)+(a.byteOffset||0)+i*s;let x=g.readFloatLE(k)/.0025,z=g.readFloatLE(k+4)/.0025,y=-g.readFloatLE(k+8)/.0025,r=533.5-z;if(r<r0||r>r1||y<y0||y>y1)continue;const q=Math.round(r/5)*5,e=P[q]??=[9e9,0,-9e9,9e9,-9e9];if(y<e[0]){e[0]=y;e[1]=x}e[2]=Math.max(e[2],y);e[3]=Math.min(e[3],x);e[4]=Math.max(e[4],x);}
+console.log(n);for(const q in P)console.log(' ',q,'front y',P[q][0].toFixed(1),'at x',P[q][1].toFixed(1),' back y',P[q][2].toFixed(1),' x',P[q][3].toFixed(1),P[q][4].toFixed(1));}

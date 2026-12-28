@@ -1,0 +1,2 @@
+cd /Users/nitishpradhan/Desktop/game/sculpt_tests/toby/src; SHOTS="face,face_3q,face_side,hair_back,match" ONLY=Hair,HairCap ./make.sh toby.mjs toby2 light 2>&1 | grep -iE 'error|size|FLAT'
+cd ..; O=src/out_toby2; ffmpeg -v error -y -i work/s_face.png -i $O/light_face.png -i work/s_side.png -i $O/light_face_side.png -i $O/light_face_3q.png -i $O/light_hair_back.png -filter_complex "[0]scale=850:850[a];[1]scale=850:850[b];[4]scale=850:850[e];[2]scale=850:850[c];[3]scale=850:850[d];[5]scale=850:850[f];[a][b][e]hstack=3[x];[c][d][f]hstack=3[y];[x][y]vstack" work/hair.png

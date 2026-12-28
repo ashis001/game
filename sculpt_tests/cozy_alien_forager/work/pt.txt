@@ -1,0 +1,227 @@
+192 parts, 192 lines
+
+WEAK   tail side (view 1)  ../work/pt/110_tail_side_v1.png
+         SHAPE: only 82% of its outline agrees
+         LINES: 95% of the drawn lines are not in the model
+         PLAIN: largest empty place 2.0% of the height, sheet 1.0%; amount of detail 0.01 of the sheet
+WEAK   feeler far side (view 1)  ../work/pt/77_feeler_far_side_v1.png
+         SHAPE: only 22% of its outline agrees
+         LINES: 29% of the drawn lines are not in the model
+         PLAIN: largest empty place 0.5% of the height, sheet 0.5%; amount of detail 0.16 of the sheet
+WEAK   low jaw side (view 1)  ../work/pt/186_low_jaw_side_v1.png
+         SHAPE: only 84% of its outline agrees
+         LINES: 64% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.0% of the height, sheet 1.5%; amount of detail 0.52 of the sheet
+WEAK   feeler near side (view 1)  ../work/pt/76_feeler_near_side_v1.png
+         SHAPE: only 54% of its outline agrees
+         LINES: 22% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.2% of the height, sheet 0.7%; amount of detail 0.44 of the sheet
+WEAK   feeler right (view 0)  ../work/pt/03_feeler_right_v0.png
+         SHAPE: only 82% of its outline agrees
+         LINES: 26% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.2% of the height, sheet 0.5%; amount of detail 0.39 of the sheet
+WEAK   face side (view 1)  ../work/pt/182_face_side_v1.png
+         LINES: 90% of the drawn lines are not in the model
+         PLAIN: largest empty place 4.1% of the height, sheet 3.7%; amount of detail 0.44 of the sheet
+WEAK   crown side (view 1)  ../work/pt/79_crown_side_v1.png
+         LINES: 86% of the drawn lines are not in the model
+         PLAIN: largest empty place 4.7% of the height, sheet 4.4%; amount of detail 0.28 of the sheet
+WEAK   waistband side (view 1)  ../work/pt/104_waistband_side_v1.png
+         LINES: 55% of the drawn lines are not in the model
+         PLAIN: largest empty place 2.2% of the height, sheet 1.2%; amount of detail 0.84 of the sheet
+WEAK   temple side (view 1)  ../work/pt/185_temple_side_v1.png
+         LINES: 75% of the drawn lines are not in the model
+         PLAIN: largest empty place 4.4% of the height, sheet 4.4%; amount of detail 0.01 of the sheet
+WEAK   forehead side (view 1)  ../work/pt/78_forehead_side_v1.png
+         LINES: 64% of the drawn lines are not in the model
+         PLAIN: largest empty place 2.9% of the height, sheet 2.7%; amount of detail 0.18 of the sheet
+WEAK   head left back (view 2)  ../work/pt/126_head_left_back_v2.png
+         LINES: 63% of the drawn lines are not in the model
+         PLAIN: largest empty place 5.3% of the height, sheet 5.2%; amount of detail 0.49 of the sheet
+WEAK   head side left (view 0)  ../work/pt/15_head_side_left_v0.png
+         LINES: 57% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.9% of the height, sheet 1.5%; amount of detail 0.34 of the sheet
+WEAK   hip right (view 0)  ../work/pt/179_hip_right_v0.png
+         LINES: 56% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.9% of the height, sheet 2.1%; amount of detail 0.31 of the sheet
+WEAK   mouth side (view 1)  ../work/pt/83_mouth_side_v1.png
+         LINES: 56% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.4% of the height, sheet 0.7%; amount of detail 0.02 of the sheet
+WEAK   cheek side (view 1)  ../work/pt/84_cheek_side_v1.png
+         LINES: 57% of the drawn lines are not in the model
+         PLAIN: largest empty place 3.0% of the height, sheet 2.5%; amount of detail 0.17 of the sheet
+WEAK   sole right back (view 2)  ../work/pt/169_sole_right_back_v2.png
+         LINES: 39% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.4% of the height, sheet 0.7%; amount of detail 0.37 of the sheet
+WEAK   temple right (view 0)  ../work/pt/170_temple_right_v0.png
+         LINES: 52% of the drawn lines are not in the model
+         PLAIN: largest empty place 2.7% of the height, sheet 2.6%; amount of detail 0.51 of the sheet
+WEAK   crown back (view 2)  ../work/pt/125_crown_back_v2.png
+         LINES: 50% of the drawn lines are not in the model
+         PLAIN: largest empty place 4.3% of the height, sheet 4.0%; amount of detail 0.62 of the sheet
+WEAK   bib pocket side (view 1)  ../work/pt/103_bib_pocket_side_v1.png
+         LINES: 44% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.5% of the height, sheet 1.2%; amount of detail 0.54 of the sheet
+WEAK   eye side (view 1)  ../work/pt/81_eye_side_v1.png
+         LINES: 32% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.7% of the height, sheet 1.0%; amount of detail 0.67 of the sheet
+WEAK   jaw left (view 0)  ../work/pt/173_jaw_left_v0.png
+         LINES: 39% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.7% of the height, sheet 1.0%; amount of detail 0.21 of the sheet
+WEAK   sole left back (view 2)  ../work/pt/168_sole_left_back_v2.png
+         LINES: 31% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.4% of the height, sheet 0.9%; amount of detail 0.40 of the sheet
+WEAK   boot right back (view 2)  ../work/pt/167_boot_right_back_v2.png
+         LINES: 33% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.9% of the height, sheet 1.9%; amount of detail 0.49 of the sheet
+WEAK   skull back side (view 1)  ../work/pt/80_skull_back_side_v1.png
+         LINES: 34% of the drawn lines are not in the model
+         PLAIN: largest empty place 2.9% of the height, sheet 2.0%; amount of detail 0.47 of the sheet
+WEAK   ear left back (view 2)  ../work/pt/123_ear_left_back_v2.png
+         LINES: 25% of the drawn lines are not in the model
+         PLAIN: largest empty place 2.8% of the height, sheet 2.6%; amount of detail 0.37 of the sheet
+WEAK   head side right (view 0)  ../work/pt/14_head_side_right_v0.png
+         LINES: 32% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.9% of the height, sheet 1.5%; amount of detail 0.52 of the sheet
+WEAK   boot left back (view 2)  ../work/pt/166_boot_left_back_v2.png
+         LINES: 30% of the drawn lines are not in the model
+         PLAIN: largest empty place 2.1% of the height, sheet 1.7%; amount of detail 0.62 of the sheet
+WEAK   behind ear side (view 1)  ../work/pt/184_behind_ear_side_v1.png
+         LINES: 30% of the drawn lines are not in the model
+         PLAIN: largest empty place 2.5% of the height, sheet 1.9%; amount of detail 0.53 of the sheet
+WEAK   feeler root side (view 1)  ../work/pt/187_feeler_root_side_v1.png
+         LINES: 22% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.9% of the height, sheet 1.2%; amount of detail 0.25 of the sheet
+WEAK   patch side (view 1)  ../work/pt/112_patch_side_v1.png
+         LINES: 29% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.4% of the height, sheet 0.8%; amount of detail 0.41 of the sheet
+WEAK   trouser front left (view 0)  ../work/pt/178_trouser_front_left_v0.png
+         LINES: 27% of the drawn lines are not in the model
+         PLAIN: largest empty place 3.4% of the height, sheet 2.6%; amount of detail 0.59 of the sheet
+WEAK   near leg side (view 1)  ../work/pt/111_near_leg_side_v1.png
+         LINES: 25% of the drawn lines are not in the model
+         PLAIN: largest empty place 3.2% of the height, sheet 2.2%; amount of detail 0.99 of the sheet
+WEAK   hand left (view 0)  ../work/pt/39_hand_left_v0.png
+         SHAPE: only 80% of its outline agrees
+         PLAIN: largest empty place 0.9% of the height, sheet 1.2%; amount of detail 0.64 of the sheet
+WEAK   star left (view 0)  ../work/pt/02_star_left_v0.png
+         SHAPE: only 78% of its outline agrees
+         PLAIN: largest empty place 0.7% of the height, sheet 1.0%; amount of detail 0.64 of the sheet
+WEAK   feeler left back (view 2)  ../work/pt/121_feeler_left_back_v2.png
+         SHAPE: only 81% of its outline agrees
+         PLAIN: largest empty place 0.5% of the height, sheet 0.5%; amount of detail 0.53 of the sheet
+WEAK   cream star back side (view 1)  ../work/pt/98_cream_star_back_side_v1.png
+         LINES: 22% of the drawn lines are not in the model
+         PLAIN: largest empty place 1.2% of the height, sheet 0.5%; amount of detail 0.25 of the sheet
+WEAK   fly (view 0)  ../work/pt/56_fly_v0.png
+         LINES: 21% of the drawn lines are not in the model
+         PLAIN: largest empty place 2.1% of the height, sheet 1.7%; amount of detail 0.54 of the sheet
+WEAK   head right back (view 2)  ../work/pt/128_head_right_back_v2.png
+         LINES: 56% of the drawn lines are not in the model
+WEAK   instep right (view 0)  ../work/pt/180_instep_right_v0.png
+         LINES: 46% of the drawn lines are not in the model
+WEAK   seat right back (view 2)  ../work/pt/190_seat_right_back_v2.png
+         LINES: 41% of the drawn lines are not in the model
+WEAK   temple left (view 0)  ../work/pt/171_temple_left_v0.png
+         LINES: 43% of the drawn lines are not in the model
+WEAK   ear right back (view 2)  ../work/pt/124_ear_right_back_v2.png
+         LINES: 32% of the drawn lines are not in the model
+WEAK   instep left (view 0)  ../work/pt/181_instep_left_v0.png
+         LINES: 28% of the drawn lines are not in the model
+WEAK   boot far side (view 1)  ../work/pt/118_boot_far_side_v1.png
+         SHAPE: only 72% of its outline agrees
+WEAK   trouser leg left back (view 2)  ../work/pt/162_trouser_leg_left_back_v2.png
+         LINES: 32% of the drawn lines are not in the model
+WEAK   jaw side (view 1)  ../work/pt/85_jaw_side_v1.png
+         LINES: 23% of the drawn lines are not in the model
+WEAK   crown (view 0)  ../work/pt/09_crown_v0.png
+         LINES: 31% of the drawn lines are not in the model
+WEAK   far leg side (view 1)  ../work/pt/113_far_leg_side_v1.png
+         PLAIN: largest empty place 1.9% of the height, sheet 0.8%; amount of detail 0.42 of the sheet
+WEAK   cheek left (view 0)  ../work/pt/19_cheek_left_v0.png
+         LINES: 29% of the drawn lines are not in the model
+WEAK   chin (view 0)  ../work/pt/20_chin_v0.png
+         PLACE: 25% of it has another colour than the sheet at that spot
+WEAK   trouser leg right back (view 2)  ../work/pt/163_trouser_leg_right_back_v2.png
+         LINES: 26% of the drawn lines are not in the model
+WEAK   star side (view 1)  ../work/pt/75_star_side_v1.png
+         SHAPE: only 73% of its outline agrees
+WEAK   trouser leg right (view 0)  ../work/pt/58_trouser_leg_right_v0.png
+         LINES: 26% of the drawn lines are not in the model
+WEAK   strap back side (view 1)  ../work/pt/106_strap_back_side_v1.png
+         PLAIN: largest empty place 1.5% of the height, sheet 0.8%; amount of detail 0.45 of the sheet
+WEAK   hip pocket back (view 2)  ../work/pt/155_hip_pocket_back_v2.png
+         LINES: 23% of the drawn lines are not in the model
+WEAK   hand right back (view 2)  ../work/pt/148_hand_right_back_v2.png
+         SHAPE: only 81% of its outline agrees
+WEAK   hand left back (view 2)  ../work/pt/147_hand_left_back_v2.png
+         SHAPE: only 79% of its outline agrees
+WEAK   star right (view 0)  ../work/pt/01_star_right_v0.png
+         SHAPE: only 77% of its outline agrees
+WEAK   feeler right back (view 2)  ../work/pt/122_feeler_right_back_v2.png
+         SHAPE: only 81% of its outline agrees
+WEAK   hand right (view 0)  ../work/pt/38_hand_right_v0.png
+         SHAPE: only 79% of its outline agrees
+WEAK   shoulder side (view 1)  ../work/pt/93_shoulder_side_v1.png
+         LINES: 22% of the drawn lines are not in the model
+WEAK   feeler left (view 0)  ../work/pt/04_feeler_left_v0.png
+         SHAPE: only 81% of its outline agrees
+WEAK   star left back (view 2)  ../work/pt/119_star_left_back_v2.png
+         SHAPE: only 80% of its outline agrees
+WEAK   button side (view 1)  ../work/pt/91_button_side_v1.png
+         PLACE: 20% of it has another colour than the sheet at that spot
+WEAK   yellow star side (view 1)  ../work/pt/95_yellow_star_side_v1.png
+         PLAIN: largest empty place 1.5% of the height, sheet 0.8%; amount of detail 0.77 of the sheet
+WEAK   sweater side right back (view 2)  ../work/pt/150_sweater_side_right_back_v2.png
+         PLAIN: largest empty place 1.7% of the height, sheet 0.7%; amount of detail 0.67 of the sheet
+WEAK   star right back (view 2)  ../work/pt/120_star_right_back_v2.png
+         SHAPE: only 83% of its outline agrees
+WEAK   head middle back (view 2)  ../work/pt/127_head_middle_back_v2.png
+         PLAIN: largest empty place 7.2% of the height, sheet 7.2%; amount of detail 0.52 of the sheet
+WEAK   sleeve band right back (view 2)  ../work/pt/136_sleeve_band_right_back_v2.png
+         PLAIN: largest empty place 2.2% of the height, sheet 1.4%; amount of detail 0.82 of the sheet
+WEAK   jaw right back (view 2)  ../work/pt/192_jaw_right_back_v2.png
+         PLAIN: largest empty place 1.5% of the height, sheet 1.4%; amount of detail 0.57 of the sheet
+WEAK   jaw left back (view 2)  ../work/pt/191_jaw_left_back_v2.png
+         PLAIN: largest empty place 1.5% of the height, sheet 1.4%; amount of detail 0.61 of the sheet
+WEAK   bag strap side (view 1)  ../work/pt/101_bag_strap_side_v1.png
+         PLAIN: largest empty place 2.0% of the height, sheet 1.2%; amount of detail 0.82 of the sheet
+WEAK   bag button side (view 1)  ../work/pt/108_bag_button_side_v1.png
+         PLAIN: largest empty place 0.8% of the height, sheet 0.3%; amount of detail 0.63 of the sheet
+WEAK   bib side (view 1)  ../work/pt/102_bib_side_v1.png
+         PLAIN: largest empty place 1.9% of the height, sheet 1.2%; amount of detail 0.88 of the sheet
+WEAK   sleeve band left (view 0)  ../work/pt/27_sleeve_band_left_v0.png
+         PLAIN: largest empty place 2.1% of the height, sheet 1.4%; amount of detail 0.89 of the sheet
+WEAK   jaw right (view 0)  ../work/pt/172_jaw_right_v0.png
+         PLAIN: largest empty place 1.0% of the height, sheet 1.0%; amount of detail 0.54 of the sheet
+WEAK   sleeve band side (view 1)  ../work/pt/94_sleeve_band_side_v1.png
+         PLAIN: largest empty place 1.9% of the height, sheet 1.2%; amount of detail 0.84 of the sheet
+WEAK   knit back (view 2)  ../work/pt/130_knit_back_v2.png
+         PLAIN: largest empty place 1.0% of the height, sheet 1.4%; amount of detail 0.57 of the sheet
+ASK    head side right (view 0) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    head side left (view 0) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    chin (view 0) is written down as bare: "none: a bare bowl on the sheet, only a lilac rim". Is that true on the sheet, or did you stop too early?
+ASK    forehead (view 0) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    skull back side (view 1) is written down as bare: "none: a bare ball on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    jaw side (view 1) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    turn-up far side (view 1) is written down as bare: "none: a bare strip on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    ear left back (view 2) is written down as bare: "none: smooth back on the sheet, only a colour run". Is that true on the sheet, or did you stop too early?
+ASK    ear right back (view 2) is written down as bare: "none: smooth back on the sheet, only a colour run". Is that true on the sheet, or did you stop too early?
+ASK    head middle back (view 2) is written down as bare: "none: a bare ball on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    head right back (view 2) is written down as bare: "none: a bare ball on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    boot left back (view 2) is written down as bare: "none: a bare heel on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    boot right back (view 2) is written down as bare: "none: a bare heel on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    temple right (view 0) is written down as bare: "none: bare skin on the sheet, only a lilac rim". Is that true on the sheet, or did you stop too early?
+ASK    temple left (view 0) is written down as bare: "none: bare skin on the sheet, only a lilac rim". Is that true on the sheet, or did you stop too early?
+ASK    jaw right (view 0) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    jaw left (view 0) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    upper lip (view 0) is written down as bare: "none but the two nostrils". Is that true on the sheet, or did you stop too early?
+ASK    face side (view 1) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    front of face side (view 1) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    behind ear side (view 1) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    temple side (view 1) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    low jaw side (view 1) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    jaw left back (view 2) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+ASK    jaw right back (view 2) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+
+114 of 192 parts are close, 78 weak, 0 things to do in the list. Table: ../work/pt/result.md

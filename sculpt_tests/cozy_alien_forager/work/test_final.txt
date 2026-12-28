@@ -1,0 +1,6 @@
+ASK    jaw right back (view 2) is written down as bare: "none: bare skin on the sheet". Is that true on the sheet, or did you stop too early?
+
+114 of 192 parts are close, 78 weak, 0 things to do in the list. Table: ../work/pt/result.md
+| jaw right back | 2 | 0.5, 5%, 6% | 51% / 55% | -15 deg +4 -9 | - | ok | 192_jaw_right_back_v2.png |
+
+38 of 192 parts pass. Open the picture of every part that is not ok, repair the largest fault first, run again into a new folder.

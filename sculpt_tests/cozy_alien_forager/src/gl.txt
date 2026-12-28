@@ -1,0 +1,10 @@
+Stone 0.1s
+Bowl 0.1s
+Stone 16323, Bowl 10241, Brass 16774, Oil 432, Flames 2510, Wicks 370, Garland 73212, Leaves 3468
+size 0.296 x 0.295 x 0.268 m
+surfaces: Oil: 1 pieces turned round
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_lampgl/lampgl.glb  238856 triangles  6.3 MB
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_lampgl/lampgl.html  drawn with plain WebGL (no three.js folder given)
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_lampgl/lampgl.glb
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_lampgl/lampgl.html
+/Users/nitishpradhan/Desktop/game/sculpt_tests/cozy_alien_forager/src/web_lampgl/sheet.png

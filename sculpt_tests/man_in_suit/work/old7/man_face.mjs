@@ -1,0 +1,14 @@
+// The front of the face as one traced surface: F(x,r) = how far forward (side-view column s, smaller = further forward).
+// Middle line = the profile of the side view, read pixel by pixel; the rows across follow what both views show together:
+// eyebrow tail x 26 = s 708, outer eye corner x 22 = s 705, moustache end x 16.7 = s 702, beard edge x 21 = s 707.
+import {clamp,lerp,sstep} from './kit.mjs';import {tab} from './man_base.mjs';
+const herm=(X,Y,v)=>{const n=X.length;if(v<=X[0])return Y[0]+(v-X[0])*(Y[1]-Y[0])/(X[1]-X[0])*.5;if(v>=X[n-1])return Y[n-1]+(v-X[n-1])*(Y[n-1]-Y[n-2])/(X[n-1]-X[n-2]);let i=0;while(v>X[i+1])i++;const h=X[i+1]-X[i],t=(v-X[i])/h,m=j=>j<=0?(j<0?0:0):j>=n-1?(Y[n-1]-Y[n-2])/(X[n-1]-X[n-2]):((Y[j+1]-Y[j])/(X[j+1]-X[j])*(X[j]-X[j-1])+(Y[j]-Y[j-1])/(X[j]-X[j-1])*(X[j+1]-X[j]))/(X[j+1]-X[j-1]);
+ return (2*t**3-3*t*t+1)*Y[i]+(t**3-2*t*t+t)*h*m(i)+(-2*t**3+3*t*t)*Y[i+1]+(t**3-t*t)*h*m(i+1);};
+const XS=[0,5,10,15,20,25,29,33],G=[[140,694,694.3,695.4,698,702.5,711,725,745],[158,690,690.2,691,693,697,706,720,738],[168,687,687.3,688.5,691.4,696,705,718.5,736],[175,685.8,687.6,689.2,692.2,697,705.2,718,734],[182,688.4,692.2,694.8,696.8,701.4,708.4,718.5,733],[187,689.4,692,693.9,695.3,698.6,704.8,715.4,732.5],[192,690,691.4,693,694.5,697.6,703.8,714.8,732.5],[198,689.5,691,693,695.6,699.4,706.4,717,732.5],[205,685.4,686.4,689.8,696,702.8,711.6,721.5,734],[211,688.1,688.9,691.6,697.6,704.2,712.4,724,738],[217,690,690.6,693.2,700.4,708.6,720.5,732,744],[222,689.4,690.2,693.8,701.8,711.6,725,738,748],[227,689,689.9,694.2,703.4,715,729,744,754],[232,691,692.2,697.4,708,722,740,752,762],[238,701,703,709,720,735,750,761,768]];
+const RS=G.map(g=>g[0]),face=(x,r)=>herm(XS,XS.map((_,j)=>herm(RS,G.map(g=>g[j+1]),r)),x);
+const PR=[[150,691],[158,690],[164,688],[168,686.6],[172,685.4],[176,684.8],[178,685.3],[180,686.4],[182,686.7],[184,686],[188,683.7],[192,681.2],[195,679.6],[197,679.1],[199,679.7],[200.4,681.3],[201.3,683.6],[202.2,685.4],[204,685.2]],prof=r=>herm(PR.map(p=>p[0]),PR.map(p=>p[1]),r);
+const wp=tab([[172,2.4],[178,1.2],[182,.7],[188,.7],[193,1],[197,1.2],[200,1],[203,.8]]),wo=tab([[170,11],[177,8],[182,6.6],[188,7.2],[193,7.8],[197,8.4],[200,7.8],[203,5.6]]);
+const raw=(x,r)=>{const f=face(x,r);if(r<170||r>204)return f;const t=clamp((x-wp(r))/(wo(r)-wp(r))),q=lerp(t,t*t*(3-2*t),.75),n=lerp(prof(r)+.05*Math.min(x,6)**2,f,q);return lerp(f,Math.min(f,n),sstep(170,176,r)*sstep(204,202,r));};
+const st=.25,NX=152,NR=460,R0=128,T=new Float32Array((NX+1)*(NR+1));for(let j=0;j<=NR;j++)for(let i=0;i<=NX;i++)T[j*(NX+1)+i]=raw(i*st,R0+j*st);
+export const F=(x,r)=>{const a=clamp(x/st,0,NX-.001),b=clamp((r-R0)/st,0,NR-.001),i=a|0,j=b|0,u=a-i,v=b-j,q=j*(NX+1)+i;return (T[q]*(1-u)+T[q+1]*u)*(1-v)+(T[q+NX+1]*(1-u)+T[q+NX+2]*u)*v;};
+export const front=(x,s,r)=>{const f=F(x,r),a=(F(x+.6,r)-F(Math.max(0,x-.6),r))/(x<.6?.6+x:1.2),b=(F(x,r+.6)-F(x,r-.6))/1.2;return (f-s)/Math.sqrt(1+Math.min(14,a*a+b*b));};

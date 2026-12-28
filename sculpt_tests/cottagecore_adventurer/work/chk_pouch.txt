@@ -1,0 +1,20 @@
+19896 triangles, 17 separate pieces, 0.153 x 0.191 x 0.155 m, skeleton no, 0 movements
+ok     TRIANGLES: 19896 of 20000
+ok     GROUND: lowest point at -0.001, y up
+ok     DEAD TRIANGLES: 0 without area
+ok     INSIDE OUT: 0 pieces 
+ok     TWICE: 0 pieces lie in the same place 
+ok     NO COLOUR: every part has a colour
+ok     FLOATING: 0 pieces touch nothing (gap over 0.8 mm) 
+note   OPEN EDGES: 0 pieces with a small hole . Close it, or cover it, or check it is a hem
+
+LOOK at each line close up, front and side. It is done when every line has been seen without a fault.
+    1 x Pouch_cap/Leather               155.1 mm  {label:'Leather', at:[0.028,-0.000,0.122], size:0.341, turn:0}
+    1 x Pouch_nut/Leather               141.0 mm  {label:'Leather', at:[0.021,-0.000,0.064], size:0.310, turn:0}
+    1 x Pouch_cord/Leather              139.6 mm  {label:'Leather', at:[0.079,-0.050,0.072], size:0.307, turn:0}
+    1 x Pouch_cap/Leather                41.0 mm  {label:'Leather', at:[0.043,-0.000,0.169], size:0.090, turn:0}
+    2 x Pouch_cord/Leather               18.4 mm  {label:'Leather', at:[0.051,-0.039,0.146], size:0.040, turn:0}
+    7 x Pouch_stitches/Cloth              9.5 mm  {label:'Cloth', at:[0.066,-0.052,0.070], size:0.021, turn:0}
+    4 x Pouch_stitches/Cloth              8.1 mm  {label:'Cloth', at:[0.037,-0.034,0.022], size:0.018, turn:0}
+
+RESULT no fault in the numbers. Now the pictures.
