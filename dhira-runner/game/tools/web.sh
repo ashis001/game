@@ -1,0 +1,3 @@
+#!/bin/zsh
+# tools/web.sh: builds the web version into builds/web (upload everything in that folder)
+cd "${0:h}/.."; mkdir -p builds/web; /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-release Web builds/web/index.html 2>&1 | grep -E "ERROR|WARNING|at:" ; sips -Z 900 -s format jpeg -s formatOptions 60 ../store/load.jpg --out builds/web/load.jpg >/dev/null; gzip -9 -n -c builds/web/index.wasm > builds/web/index.bin; mkdir -p shots/old; mv -f builds/web/index.wasm builds/web/index.png shots/old/ 2>/dev/null; ls -la builds/web; echo "packed for the network:"; for f in builds/web/*; do printf "%s %s\n" $(gzip -c $f | wc -c) ${f:t}; done

@@ -1,0 +1,71 @@
+config_version=5
+[application]
+config/name="Dhira Runner"
+boot_splash/bg_color=Color(0.114, 0.231, 0.2, 1)
+boot_splash/image="res://assets/world/title.png"
+boot_splash/image.web=""
+boot_splash/show_image.web=false
+boot_splash/stretch_mode=0
+config/quit_on_go_back=false
+config/icon="res://assets/app_icon/icon_512.png"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="dhira_runner"
+run/main_scene="res://run.tscn"
+config/version="0.1.0"
+config/features=PackedStringArray("4.7","Mobile")
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+window/frame_pacing/android/enable_frame_pacing=false
+[autoload]
+Web="*res://scripts/web.gd"
+[input_devices]
+pointing/emulate_touch_from_mouse=true
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.web="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/msaa_3d.mobile=1
+anti_aliasing/quality/msaa_3d.web=1
+textures/default_filters/anisotropic_filtering_level=3
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/directional_shadow/size.web=2048
+
+[physics]
+3d/physics_engine="Jolt Physics"
+
+[shader_globals]
+g_mul={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+g_fog={
+"type": "vec3",
+"value": Vector3(0.75, 0.85, 0.85)
+}
+g_shade={
+"type": "vec3",
+"value": Vector3(0.55, 0.6, 0.75)
+}
+g_sun={
+"type": "vec3",
+"value": Vector3(1, 0.95, 0.8)
+}
+g_mist={
+"type": "float",
+"value": 1.0
+}
+g_glow={
+"type": "float",
+"value": 0.0
+}
+g_feet={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}

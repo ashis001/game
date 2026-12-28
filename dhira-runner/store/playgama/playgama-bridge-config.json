@@ -1,0 +1,12 @@
+{
+  "platforms": {},
+  "advertisement": {
+    "interstitial": {
+      "placements": [
+        {
+          "id": "run_over"
+        }
+      ]
+    }
+  }
+}

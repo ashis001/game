@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script><style>body.waiting>*{visibility:hidden!important}</style><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no"><title>Dhira Runner</title>
+<style>
+html,body{margin:0;height:100%;background:#1d3b33;overflow:hidden;touch-action:none;-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{display:block;outline:none}
+#load{position:absolute;inset:0;background:#1d3b33 url(load.jpg) center/cover;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;transition:opacity .4s}
+#bar{width:min(52vw,460px);height:18px;border:4px solid #14231f;border-radius:14px;background:rgba(20,35,31,.75);overflow:hidden;margin-bottom:9vh}
+#fill{height:100%;width:2%;background:linear-gradient(#ffe795,#f8b72d 55%,#d87a18);border-radius:8px;transition:width .2s}
+#msg{position:absolute;top:40%;color:#fff6dc;font:700 20px sans-serif;text-align:center;padding:0 24px}
+</style>
+</head>
+<body class="waiting"><canvas id="canvas" tabindex="0"></canvas><div id="load"><div id="msg"></div><div id="bar"><div id="fill"></div></div></div>
+<script>
+// Browsers keep sound off until the player presses something. The engine asks too early on touch screens, so ask again after each press.
+{const A=window.AudioContext,all=[];if(A){window.AudioContext=class extends A{constructor(...a){super(...a);all.push(this)}};
+for(const n of["pointerup","touchend","click","keydown"])addEventListener(n,()=>all.forEach(c=>{if(c.state==="suspended")c.resume()}),true)}}
+// The engine travels packed (index.bin, 10 MB instead of 39) and is unpacked here.
+const plainFetch=window.fetch.bind(window);
+window.fetch=async(u,o)=>{
+ if(!String(u.url||u).split("?")[0].endsWith("index.wasm"))return plainFetch(u,o);
+ const r=await plainFetch("index.bin",o);if(!r.ok)return r;
+ const rd=r.body.getReader();let first=await rd.read();
+ const rest=new ReadableStream({async pull(c){if(first){if(first.value)c.enqueue(first.value);const d=first.done;first=null;if(d)c.close();return}const x=await rd.read();x.done?c.close():c.enqueue(x.value)}});
+ const packed=first.value&&first.value[0]===0x1f&&first.value[1]===0x8b; // a server may already have unpacked it
+ return new Response(packed?rest.pipeThrough(new DecompressionStream("gzip")):rest,{headers:{"Content-Type":"application/wasm"}});
+};
+</script>
+<script src="index.js"></script>
+<script>
+// tools/portals.py swaps the part between the two marks for other websites
+const KEY="dhira_runner",IDS={"none": "needed"};
+let tellMute=null,tellHold=null,adOpen=false,away=document.hidden,held=false;
+const hush=()=>{try{if(tellMute)tellMute(adOpen||away||held)}catch(e){}};
+for(const [n,v] of [["blur",true],["focus",false]])addEventListener(n,()=>{away=v||document.hidden;hush()});
+document.addEventListener("visibilitychange",()=>{away=document.hidden;hush()});
+const limit=(p,ms)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Error("late")),ms))]);
+const addScript=(src,id)=>new Promise((yes,no)=>{const s=document.createElement("script");s.src=src;if(id)s.id=id;s.onload=yes;s.onerror=()=>no(Error("blocked"));document.head.append(s)});
+// One advert. begin() when it really opens, over() when it closes, end() when nothing more will come. An advert that has not opened after 6 s never holds the player back.
+const advert=(ask,then)=>{let open=false,done=false;
+ const over=()=>{if(open){open=adOpen=false;hush();end()}},end=()=>{if(open){open=adOpen=false;hush()}if(!done){done=true;setTimeout(then,0)}};
+ const begin=()=>{open=adOpen=true;hush();if(done&&tellHold)tellHold()};
+ setTimeout(()=>{if(!open)end()},6000);try{ask(begin,over,end)}catch(e){end()}};
+const link=window.dhira={touch:matchMedia("(pointer:coarse)").matches,play(on){},cheer(){},onMute(f){tellMute=f;hush()},onHold(f){tellHold=f},
+ read(){try{return localStorage.getItem(KEY)||""}catch(e){return ""}},keep(s){try{localStorage.setItem(KEY,s)}catch(e){}}};
+let progress=p=>{},ready=()=>{};
+// The website's own logo or advert can take the keyboard away when it is clicked. Take it back whenever nothing else holds it.
+const grab=()=>{const c=document.getElementById("canvas"),a=document.activeElement;if(c&&(!a||a===document.body))c.focus()};
+document.addEventListener("focusout",()=>setTimeout(grab,0));addEventListener("focus",()=>setTimeout(grab,0));
+addEventListener("keydown",e=>{if(e.target===document.body){grab();document.getElementById("canvas").dispatchEvent(new KeyboardEvent("keydown",e))}},true);
+// Rules: their script starts before the game, saving only through it, no Esc key, no browser storage.
+let b=null,saved="",canSave=false,asked=null;
+const connect=async()=>{try{if(!window.bridge)return;await limit(bridge.initialize(),10000);b=bridge;
+  try{const v=await limit(b.storage.get([KEY]),5000);if(v[0]!=null)saved=String(v[0]);canSave=true}catch(e){}
+  let paused=false;const look=()=>{held=paused||b.platform.isAudioEnabled===false;hush();if(paused&&tellHold)tellHold()};
+  b.platform.on(b.EVENT_NAME.AUDIO_STATE_CHANGED,look);b.platform.on(b.EVENT_NAME.PAUSE_STATE_CHANGED,p=>{paused=p;look()});
+  b.advertisement.on(b.EVENT_NAME.INTERSTITIAL_STATE_CHANGED,s=>{if(!asked)return;if(s==="opened")asked.begin();else if(s==="closed"||s==="failed")asked.end()});look();
+ }catch(e){console.log("Bridge off")}finally{document.body.classList.remove("waiting")}};
+progress=p=>{if(b)b.setGameLoadingProgress(p)};ready=()=>{if(b)b.platform.sendMessage("game_ready")};
+dhira.read=()=>saved;dhira.keep=s=>{saved=s;if(canSave)b.storage.set(KEY,s).catch(()=>{})};
+dhira.ad=(first,then)=>{if(first||!b||!b.advertisement.isInterstitialSupported){setTimeout(then,0);return}
+ advert((begin,over,end)=>{asked={begin,end};b.advertisement.showInterstitial("run_over")},then)};
+addEventListener("keydown",e=>{if(e.key==="Escape")e.stopImmediatePropagation()},true);
+
+const cfg={"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9429428,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4},missing=Engine.getMissingFeatures({threads:false}),msg=document.getElementById("msg"),fill=document.getElementById("fill"),load=document.getElementById("load");
+if(missing.length)msg.textContent="This browser cannot show the game: "+missing.join(", ");
+else{const e=new Engine(Object.assign(cfg,{persistentPaths:[]}));connect().then(()=>e.startGame({onProgress:(a,b)=>{if(b>0){const p=Math.round(a/b*100);fill.style.width=Math.max(2,p)+"%";progress(p)}}})).then(()=>{load.style.opacity=0;setTimeout(()=>load.remove(),450);requestAnimationFrame(ready);document.getElementById("canvas").focus()},x=>{msg.textContent="The game could not start. "+(x.message||x)})}
+</script></body></html>
+
