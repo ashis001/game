@@ -1,0 +1,1 @@
+Sounds starting with `r_` are recorded CC0 sounds and music from OpenGameArt.org, copied from our own `zombie-express-godot/audio` (exact pages in its ASSET_LICENSES.md). The others are made by us with code.
