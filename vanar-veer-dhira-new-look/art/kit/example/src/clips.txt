@@ -1,0 +1,1 @@
+Idle,Walk,Run,Talk,Namaste,Guard,Strike,Yield
