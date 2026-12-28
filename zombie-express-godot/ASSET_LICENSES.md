@@ -13,6 +13,7 @@ Everything the game ships is listed here. `Tools/` paths refer to the sister pro
 | FOL_Tuft, FOL_TuftDry, FOL_TuftWide, FOL_TallWeed, grass_atlas | `Tools/build_foliage.py` |
 | LogPile, LogJam, LumberStack, SawShed, Cabin, RailBridge, RoadBridge, Container, Factory, Chimney, Tank, Crane, Crucible, GatePost, GateBoom, Tent, Beacon, Lighthouse, Ship, Pier, Boat, Cottage | Modelled in Blender by `tools/build_places.py` |
 | Engine, wind, horn, ship horn, brake, chuff, steam, turret spin-up, interface and a few other sounds | Synthesised by `tools/make_audio.py` (ship horn and fire ignition by `tools/make_sounds.py`) |
+| SMG, LMG, MarksmanRifle, Revolver, PipeBomb and their icons | Modelled in Blender by `tools/make_guns.py` |
 | Muzzle flash, blood, shockwave textures | `tools/make_fx.py` |
 | Weapon icons `w_*.png` | Rendered from the weapon models |
 | `UI/portrait.png` | Rendered from the Survivor model by a Blender script |
@@ -57,7 +58,7 @@ Everything the game ships is listed here. `Tools/` paths refer to the sister pro
 ## Attribution required
 | Asset | License | Credit line |
 |---|---|---|
-| Zombie animations except Run (taken from ZombieRealistic, kept in `SourceModels/`) | CC BY 4.0 | Poly Pizza `xqEzosAVYX`: credit the author shown on that page |
+| Zombie animations except Run (taken from ZombieRealistic, kept in `SourceModels/`) | CC BY 4.0 | "Zombie" by bachosoftdesign, via Poly Pizza (`xqEzosAVYX`) |
 | Warehouse, WaterTower, FuelTank, Sandbags, PoliceCar, BaggageCart, Trolley, CoalTender | CC BY 4.0 (Polyfork) | "3D models from polyfork.dev" |
 | UI icons (`ui/icons/*.png`, except `w_*.png`) | CC BY 3.0 | "Icons by Lorc, Delapouite and contributors, game-icons.net" |
 

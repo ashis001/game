@@ -1,20 +1,35 @@
 // Game glue: boot, screens, input, the frame loop, and the view that mirrors the simulation.
 import * as THREE from 'three';
 import { World, toWorld, LOOKS } from './world.js';
-import { FX, FLASH_MATERIAL, SLOW_RING_MAT } from './fx.js';
+import { FX, SLOW_RING_MAT } from './fx.js';
 import { enemyModel, towerModel, meteorModel, mat } from './models.js';
 import { Sim } from './core.js';
-import { TOWERS, ENEMIES, SPELLS, TOWER_ORDER, RESEARCH, starsForLives } from './data.js';
+import { TOWERS, ENEMIES, SPELLS, TOWER_ORDER, RESEARCH, BOONS, RARITY, GIFTS, DAILY_REWARD, CASTLE_LOOKS, starsForLives } from './data.js';
+import { rankOf, battleXp, addXp, castleLooks, giftReady, claimGift, dailyLevel, dailyWon, finishDaily, tasksToday, addTasks, hoursLeft } from './meta.js';
+import { posAtProgress } from './core.js';
 import { generateSector, BIOMES, MODES } from './gen.js';
 import { Audio } from './audio.js';
 import { loadSave, writeSave, Platform } from './save.js';
+import { portal } from './portals.js';
 import { $, show, hide, isShown, setLoad, renderIcons, Floaters, banner, setHint, bump, el } from './ui.js';
 
 const save = loadSave();
 const audio = new Audio();
 let world, fx, icons, floaters;
 let game = null;
-let screen = 'loading'; // loading | title | levels | research | intro | playing | paused | result
+let screen = 'loading'; // loading | title | levels | research | intro | playing | boon | paused | result
+// A hit lights a raider up in its own colours. One bright copy is kept per material.
+const hitMats = new Map();
+function hitMat(base) {
+  let m = hitMats.get(base);
+  if (!m) { m = base.clone(); if (m.emissive) { m.emissive.setHex(0xffe2b0); m.emissiveIntensity = 0.16; } hitMats.set(base, m); }
+  return m;
+}
+
+let lastSpeed = 1;
+const touchFirst = matchMedia('(pointer: coarse)').matches;
+const uprightQuery = matchMedia('(orientation: portrait) and (max-width: 760px)');
+const upright = { get matches() { return touchFirst && uprightQuery.matches; } };
 
 const V3 = THREE.Vector3;
 const easeOutBack = (t) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2); };
@@ -40,7 +55,7 @@ const healGeo = new THREE.RingGeometry(0.95, 1, 40);
 const healMat = new THREE.MeshBasicMaterial({ color: 0x7cf07c, transparent: true, opacity: 0.35, depthWrite: false });
 
 function researchPoints() {
-  const earned = save.starTotal;
+  const earned = save.starTotal + save.bonus;
   let spent = 0;
   for (const r of RESEARCH) for (let i = 0; i < (save.research[r.id] || 0); i++) spent += r.costs[i];
   return { earned, spent, free: earned - spent };
@@ -54,6 +69,7 @@ class Game {
     this.sector = level.sector;
     this.demo = demo;
     this.sim = new Sim(level, demo ? {} : save.research);
+    world.castle = CASTLE_LOOKS[save.castle] || CASTLE_LOOKS.royal;
     world.buildLevel(this.L);
     fx.clear();
     floaters.clear();
@@ -70,7 +86,10 @@ class Game {
     this.hud = {};
     this.overT = 0;
     this.lastFlash = 0;
-    this.tutorial = !demo && this.sector === 1 && !save.tutorialDone ? 0 : -1;
+    this.tutorial = !demo && !level.daily && this.sector === 1 && !save.tutorialDone ? 0 : -1;
+    this.boonWait = false;
+    this.idle = 0;
+    if (this.tutorial === 0) this.setupFirstBattle();
     if (demo) this.setupDemo();
   }
 
@@ -84,6 +103,23 @@ class Game {
     world.zoom = 1.18;
   }
 
+  // Plots sorted by how much road they watch, best first.
+  bestPads() {
+    const p = this.sim.paths[0], pts = [];
+    for (let d = 2; d < p.length * 0.75; d += 0.5) pts.push(posAtProgress(p, d));
+    return this.L.pads.map(([x, y], i) => [i, pts.filter((q) => Math.hypot(q.x - x, q.y - y) < 2.4).length]).sort((a, b) => b[1] - a[1]).map((q) => q[0]);
+  }
+
+  // The very first battle opens with one tower already standing.
+  setupFirstBattle() {
+    const [first, second] = this.bestPads(), s = this.sim;
+    s.gold += s.towerCost('rifle');
+    s.build(first, 'rifle');
+    s.stats.built = 0;
+    this.arrowPad = second;
+    this.skipBuild = true;
+  }
+
   // ---------------- per-frame ----------------
   update(realDt) {
     const s = this.sim;
@@ -92,7 +128,8 @@ class Game {
       if (s.over) { startDemo(); return; }
       world.pan.set(Math.sin(this.time * 0.07) * 1.6, Math.sin(this.time * 0.05) * 0.6);
     }
-    const running = screen === 'playing' || this.demo;
+    // A phone held upright shows "turn your phone": the battle waits behind it.
+    const running = (screen === 'playing' && !upright.matches) || this.demo;
     let dt = 0;
     if (running) {
       const scale = this.hitStop > 0 ? 0.08 : 1;
@@ -105,6 +142,8 @@ class Game {
         for (const e of evs) this.onEvent(e);
       }
       this.time += dt;
+      if (this.tutorial === 0 && this.sim.wave === 0 && (this.idle += dt) > 14) this.sim.callWave();
+      if (this.boonWait && !this.demo && !this.sim.over) { this.boonWait = false; openBoons(); }
     }
     this.syncView(dt, realDt);
     if (!this.demo) {
@@ -145,7 +184,8 @@ class Game {
         const p = toWorld(ev.tower.x, ev.tower.y);
         fx.burst(p.setY(0.2), { count: 14, color: 0xb59a6a, speed: 1.6, up: 1.6, size: 0.07, life: 0.6, gravity: 5 });
         this.sfx('build');
-        if (this.tutorial === 0) { this.tutorial = 1; this.tutorialHint(); }
+        if (this.skipBuild) this.skipBuild = false;
+        else if (this.tutorial === 0) { this.tutorial = 1; this.tutorialHint(); if (s.wave === 0) s.callWave(); }
         break;
       }
       case 'upgrade': {
@@ -174,7 +214,7 @@ class Game {
         if (!ev.boss) this.sfx('wave');
         if (!this.demo) audio.setCombat(true);
         for (const g of world.gates) fx.ring(g.position, { color: 0xff5544, r0: 0.3, r1: 1.4, life: 0.6 });
-        if (this.tutorial === 1) { this.tutorial = 2; this.tutorialHint(); }
+        if (this.tutorial === 0) { this.tutorial = 1; this.tutorialHint(); }
         else if (this.tutorial === 3) { this.tutorial = 4; this.tutorialHint(); }
         break;
       }
@@ -198,9 +238,14 @@ class Game {
       case 'waveClear': {
         if (!this.demo) {
           this.floatAt('Wave cleared +' + ev.bonus, world.hq.position.clone().setY(1.4), 'big');
+          if (ev.perfect) {
+            const at = world.hq.position.clone().setY(2.1);
+            this.timed.push({ t: 0.35, fn: () => { this.floatAt(`Perfect${ev.streak > 1 ? ' ×' + ev.streak : ''}! +${ev.perfect}`, at, 'big green'); this.sfx('star'); } });
+          }
+          if (ev.wave % 2 === 1 && ev.wave < s.totalWaves) this.boonWait = true;
           this.sfx('clear');
           if (s.queue.length === 0 && s.enemies.length === 0) audio.setCombat(false);
-          if (this.tutorial === 2) { this.tutorial = 3; this.tutorialHint(); }
+          if (this.tutorial === 1 || this.tutorial === 2) { this.tutorial = 3; this.tutorialHint(); }
         }
         break;
       }
@@ -239,6 +284,14 @@ class Game {
         }
         break;
       }
+      case 'castleShot': {
+        const from = world.hq.position.clone().setY(1.1), to = this.enemyPos(ev.target);
+        fx.tracer(from, to, 0xffe08a);
+        fx.glow(to, { count: 5, color: 0xffd75e, size: 0.07, life: 0.25, speed: 1.2 });
+        this.sfx('rifle');
+        break;
+      }
+      case 'crit': this.floatAt('×3!', this.enemyPos(ev.enemy), 'red'); break;
       case 'pulse': {
         const p = toWorld(ev.tower.x, ev.tower.y);
         fx.ring(p, { color: 0x3fd8f0, r0: 0.3, r1: ev.range, life: 0.45, opacity: 0.75 });
@@ -273,10 +326,10 @@ class Game {
       case 'bombs': {
         const c = toWorld(ev.x, ev.y);
         for (let i = 0; i < 6; i++) {
-          const a = Math.random() * Math.PI * 2, r = Math.random() * SPELLS.airstrike.radius * 0.8;
+          const a = Math.random() * Math.PI * 2, r = Math.random() * SPELLS.airstrike.radius * s.mods.meteorR * 0.8;
           this.timed.push({ t: i * 0.05, fn: () => fx.explosion(new V3(c.x + Math.cos(a) * r, 0.15, c.z + Math.sin(a) * r), 1.1) });
         }
-        fx.ring(c, { color: 0xffb02e, r0: 0.2, r1: SPELLS.airstrike.radius * 1.2, life: 0.5 });
+        fx.ring(c, { color: 0xffb02e, r0: 0.2, r1: SPELLS.airstrike.radius * s.mods.meteorR * 1.2, life: 0.5 });
         this.shake(0.55); this.flash('#ffb02e'); this.sfx('bigboom');
         world.marker.visible = false;
         break;
@@ -389,7 +442,7 @@ class Game {
     this.planes.push({ obj: rock, from, to: target.clone().setY(0.2), t: 0, dur: 0.9 });
     world.marker.visible = true;
     world.marker.position.set(target.x, 0.16, target.z);
-    world.marker.scale.setScalar(SPELLS.airstrike.radius);
+    world.marker.scale.setScalar(SPELLS.airstrike.radius * this.sim.mods.meteorR);
     this.sfx('plane');
   }
 
@@ -436,7 +489,7 @@ class Game {
       v.lastHp = e.hp;
       const wantFlash = v.flashT > 0;
       if (wantFlash !== v.flashOn) {
-        for (const m of v.meshes) m.material = wantFlash ? FLASH_MATERIAL : m.userData.baseMat;
+        for (const m of v.meshes) m.material = wantFlash ? hitMat(m.userData.baseMat) : m.userData.baseMat;
         v.flashOn = wantFlash;
       }
       const r = Math.max(0, e.hp / e.maxHp);
@@ -525,14 +578,13 @@ class Game {
 
     // Pad highlights: selected pad bright, empty pads pulse while you can afford a tower.
     const cheapest = Math.min(...TOWER_ORDER.filter((t) => this.unlocked(t)).map((t) => s.towerCost(t)));
-    const pulse = 0.25 + 0.2 * Math.sin(performance.now() / 300);
     world.padMeshes.forEach((pm, i) => {
-      const hov = pm.userData.hover;
-      if (this.demo) { hov.material.opacity = 0; return; }
-      if (i === this.selected) hov.material.opacity = 0.95;
-      else if (!s.towers[i] && s.gold >= cheapest) hov.material.opacity = (this.tutorial === 0 ? 1.6 : 1) * pulse;
-      else hov.material.opacity = 0;
+      const open = !this.demo && !s.towers[i] && s.gold >= cheapest;
+      world.padGlow(pm, open || i === this.selected, i === this.selected, performance.now() / 1000 + i * 0.35);
     });
+    const arrow = $('arrow'), point = this.tutorial === 0 && screen === 'playing' && this.selected < 0;
+    arrow.classList.toggle('hidden', !point);
+    if (point) { const [x, y] = this.L.pads[this.arrowPad], p = world.project(toWorld(x, y).setY(0.2)); arrow.style.transform = `translate(${p.x}px, ${p.y}px)`; }
   }
 
   unlocked(type) { return TOWERS[type].unlock <= this.sector; }
@@ -546,7 +598,7 @@ class Game {
     set('gold', s.gold, (v) => { $('gold').textContent = v; if (this.selected >= 0) refreshMenu(); });
     set('wave', s.wave + '/' + s.totalWaves, (v) => { $('wave').textContent = v; });
     let label, sub, enabled = s.canCallWave(), attention = false;
-    if (s.wave === 0 && !s.queue.length) { label = 'Start wave 1'; sub = 'Space'; attention = true; }
+    if (s.wave === 0 && !s.queue.length) { label = 'Start wave 1'; sub = document.body.classList.contains('touch') ? 'Raiders are waiting' : 'Space'; attention = true; }
     else if (s.countdown !== null) { const b = Math.ceil(s.countdown) * 3; label = 'Call wave ' + (s.wave + 1); sub = `+${b} gold early · ${Math.ceil(s.countdown)}s`; }
     else if (s.wave >= s.totalWaves) { label = 'Final wave'; sub = 'Hold the line!'; }
     else { label = 'Wave ' + s.wave + ' incoming'; sub = 'Next wave after this one'; }
@@ -587,14 +639,13 @@ class Game {
   tutorialHint() {
     const t = this.tutorial;
     const msgs = {
-      0: 'Tap a glowing build plot next to the road to raise an Archer Tower.',
-      1: 'Nice! Place another tower, then press START WAVE.',
-      2: 'Raiders march along the road to your castle. Every one that gets through costs lives.',
+      0: 'Raiders are coming! Tap the glowing plot to build a tower.',
+      1: 'Every raider that reaches the castle costs a life. Spend your gold on more towers!',
       3: 'Tap one of your towers to upgrade it or change who it targets.',
       4: 'Gold flows in from every kill. Spend it before the next wave!',
       5: 'Meteor ready! Tap ☄️ (or press Q), then tap the road.',
     };
-    if (msgs[t]) setHint(msgs[t], t === 2 || t === 4 ? 6 : t === 3 ? 9 : 0);
+    if (msgs[t]) setHint(msgs[t], t === 1 || t === 4 ? 6 : t === 3 ? 9 : 0);
     if (t === 6) { setHint(''); save.tutorialDone = true; persist(); }
   }
 
@@ -623,6 +674,9 @@ function selectPad(i) {
   audio.play('click');
   const t = game.sim.towers[i];
   if (t) openTowerPanel(i); else openBuildRing(i);
+  // On touch screens the tap that opened the menu also sends a click, which would press the button now under the finger.
+  const born = performance.now();
+  menuEl.addEventListener('click', (e) => { if (performance.now() - born < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
   positionMenu();
 }
 
@@ -633,17 +687,19 @@ function openBuildRing(i) {
   center.setAttribute('aria-label', 'Close');
   center.onclick = (ev) => { ev.stopPropagation(); closeMenu(); };
   menuEl.appendChild(center);
-  const n = TOWER_ORDER.length, R = 84;
-  TOWER_ORDER.forEach((type, k) => {
+  // The first battles only show what can be built, plus the next tower to look forward to.
+  const open = TOWER_ORDER.filter((x) => game.unlocked(x)), shown = game.sector === 1 ? open : TOWER_ORDER.slice(0, open.length + 1);
+  const n = shown.length, R = 84;
+  shown.forEach((type, k) => {
     const def = TOWERS[type];
-    const a = -Math.PI / 2 + (k / n) * Math.PI * 2;
+    const a = (n === 2 ? Math.PI : -Math.PI / 2) + (k / n) * Math.PI * 2;
     const b = el('button', 'opt');
     b.dataset.type = type;
     b.style.left = Math.cos(a) * R + 'px';
     b.style.top = Math.sin(a) * R + 'px';
     b.style.animationDelay = k * 0.03 + 's';
     const locked = !game.unlocked(type);
-    b.innerHTML = locked ? `<img alt="" src="${icons.tower[type]}"><span class="cost">🔒 M${def.unlock}</span>` : `<img alt="" src="${icons.tower[type]}"><span class="cost">${s.towerCost(type)}</span>`;
+    b.innerHTML = locked ? `<img alt="" src="${icons.tower[type]}"><span class="cost">🔒 ${def.unlock}</span>` : `<img alt="" src="${icons.tower[type]}"><span class="cost">${s.towerCost(type)}</span>`;
     b.title = def.name;
     if (locked) b.classList.add('locked');
     b.onpointerenter = () => showTip(type, i);
@@ -660,10 +716,10 @@ function showTip(type, pad) {
   const def = TOWERS[type], lv = def.levels[0];
   if (tipEl) tipEl.remove();
   const target = def.targets === 'both' ? 'Ground + air' : def.targets === 'air' ? 'Air only' : 'Ground only';
-  tipEl = el('div', 'tip', `<b>${def.name}</b><br>${def.desc}<br><span class="muted">${target} · Range ${lv.range}</span>`);
+  tipEl = el('div', 'tip', `<b>${def.name}</b><br>${def.desc}<br><span class="muted">${target} · Range ${(lv.range * game.sim.mods.range).toFixed(1)}</span>`);
   $('overlay').appendChild(tipEl);
   const [x, y] = game.L.pads[pad];
-  world.showRange(x, y, lv.range, 0xffffff);
+  world.showRange(x, y, lv.range * game.sim.mods.range, 0xffffff);
   positionMenu();
 }
 
@@ -693,9 +749,10 @@ function refreshMenu() {
   const dmgMul = s.mods.dmg[t.type] || 1;
   const stat = (name, cur, next, fmt = (v) => v) => `<span class="muted">${name}</span><span>${fmt(cur)}${next !== undefined && next !== cur ? ` <span class="up">→ ${fmt(next)}</span>` : ''}</span>`;
   const r1 = (v) => Math.round(v * 10) / 10;
+  const rg = (v) => r1(v * s.mods.range);
   let rows = stat('Damage', Math.round(lv.dmg * dmgMul), nx && Math.round(nx.dmg * dmgMul));
-  rows += stat('Fire rate', r1(lv.rate), nx && r1(nx.rate), (v) => v + '/s');
-  rows += stat('Range', lv.range, nx && nx.range);
+  rows += stat('Fire rate', r1(lv.rate * s.mods.rate), nx && r1(nx.rate * s.mods.rate), (v) => v + '/s');
+  rows += stat('Range', rg(lv.range), nx && rg(nx.range));
   if (lv.splash) rows += stat('Splash', lv.splash, nx && nx.splash);
   if (lv.slow) rows += stat('Slow', Math.round(lv.slow * 100), nx && Math.round(nx.slow * 100), (v) => v + '%');
   if (def.proj === 'missile') rows += stat('Missiles', lv.missiles || 1, nx && (nx.missiles || 1));
@@ -717,7 +774,7 @@ function refreshMenu() {
       else if (act === 'mode') { s.cycleMode(i); audio.play('click'); refreshMenu(); }
     };
   });
-  world.showRange(t.x, t.y, lv.range, 0x9be15d);
+  world.showRange(t.x, t.y, s.rangeOf(t), 0x9be15d);
 }
 
 function positionMenu() {
@@ -768,8 +825,50 @@ function buildSpellButtons() {
 }
 
 // =====================================================================
+// Blessings: the battle stands still while the player picks one of three.
+function openBoons() {
+  const ids = game.sim.offerBoons();
+  if (!ids.length) return;
+  closeMenu(); game.armed = null; world.marker.visible = false;
+  setHint('');
+  screen = 'boon';
+  const row = $('boonRow');
+  row.innerHTML = '';
+  ids.forEach((id, k) => {
+    const b = BOONS[id];
+    const text = b.gold ? `${game.sim.boonGold()} gold arrives right now.` : b.desc;
+    const c = el('button', 'boon-card r' + b.rar, `<span class="r">${RARITY[b.rar].name}</span><span class="i">${b.icon}</span><b>${b.name}</b><span class="d">${text}</span><span class="k">${document.body.classList.contains('touch') ? '' : 'Key ' + (k + 1)}</span>`);
+    c.onclick = (e) => { e.stopPropagation(); pickBoon(id, c); };
+    row.appendChild(c);
+  });
+  game.offer = ids; game.offerAt = performance.now();
+  show('boon');
+  audio.play('clear');
+}
+function pickBoon(id, card) {
+  // A short guard, so a fast tap meant for the battlefield never picks a card by accident.
+  if (screen !== 'boon' || !game.offer || performance.now() - game.offerAt < 350) return;
+  game.offer = null;
+  for (const c of $('boonRow').children) c.classList.add(c === card ? 'taken' : 'gone');
+  audio.play('upgrade');
+  setTimeout(() => {
+    hide('boon');
+    if (screen !== 'boon') return;
+    screen = 'playing';
+    game.sim.takeBoon(id);
+    game.boonCount = (game.boonCount || 0) + 1;
+    drawBoonBar();
+    banner(BOONS[id].name, BOONS[id].gold ? 'Gold for the crown' : BOONS[id].desc);
+    if (game.tutorial === 3) game.tutorialHint();
+  }, 260);
+}
+function drawBoonBar() {
+  $('boonBar').innerHTML = Object.entries(game.sim.boons).map(([id, n]) => `<span class="r${BOONS[id].rar}" title="${BOONS[id].name}">${BOONS[id].icon}${n > 1 ? `<i>${n}</i>` : ''}</span>`).join('');
+}
+
+// =====================================================================
 // Screens
-function hideAllScreens() { for (const id of ['title', 'levels', 'research', 'settings', 'intro', 'pause', 'result']) hide(id); }
+function hideAllScreens() { for (const id of ['title', 'levels', 'research', 'settings', 'intro', 'pause', 'result', 'boon', 'gift']) hide(id); }
 
 function startDemo() {
   if (game) game.dispose();
@@ -836,16 +935,56 @@ function showLevels() {
   for (const t of Object.keys(ENEMIES)) if (seen.has(t)) icons2.appendChild(el('img', '', undefined)).src = icons.enemy[t];
   drawMinimap($('minimap'), L);
   $('bestSector').textContent = save.best;
-  $('starTotal').textContent = save.starTotal;
-  const hist = $('history');
-  hist.innerHTML = save.history.length ? '' : '<span class="muted">No battles yet. Your first realm awaits, my liege.</span>';
-  for (const h of save.history.slice(0, 8)) {
-    const st = h.stars || 0;
-    hist.appendChild(el('div', 'hist', `<b>${h.n}</b><span>${BIOMES[h.biome]?.icon || ''} ${MODES[h.mode]?.icon || ''}</span><span class="stars">${[0, 1, 2].map((k) => `<span class="${k < st ? 'star-on' : 'star-off'}">★</span>`).join('')}</span>`));
-  }
+  drawRank('rankName', 'rankBar', 'rankNext');
+  // The road ahead: what the next realms bring.
+  $('road').innerHTML = [0, 1, 2, 3, 4, 5].map((k) => {
+    const n = save.sector + k, N = generateSector(save.seed, n);
+    const what = n > 1 && N.newTowers.length ? '🗼 ' + TOWERS[N.newTowers[0]].short : N.newSpells.length && n > 1 ? SPELLS[N.newSpells[0]].icon + ' ' + SPELLS[N.newSpells[0]].name : N.boss ? '👹 Boss' : MODES[N.mode].icon + ' ' + MODES[N.mode].name;
+    return `<div class="${k ? '' : 'now'} ${N.boss ? 'boss' : ''}"><b>${n}</b>${what}</div>`;
+  }).join('');
+  drawToday();
   show('levels');
   audio.setMode('menu');
   Platform.gameplayStop();
+  if (giftReady(save)) showGift();
+}
+
+function drawRank(name, bar, next) {
+  const r = rankOf(save.xp);
+  $(name).textContent = '🎖️ ' + r.name;
+  $(bar).style.width = Math.round(r.part * 100) + '%';
+  $(next).textContent = r.next ? `${r.next.name}: ${r.next.xp - save.xp} honour to go` : 'Highest rank';
+}
+
+function drawToday() {
+  const locked = save.best < 1, won = dailyWon(save), ready = giftReady(save);
+  $('dailyText').textContent = locked ? 'Opens after your first victory.' : won ? `Won today ${'★'.repeat(save.daily.best)}. A new map in ${hoursLeft()}.` : `One map for every player today. Win ${DAILY_REWARD} scrolls.`;
+  $('dailyBtn').textContent = won ? 'Fight again' : 'Fight';
+  $('dailyBtn').classList.toggle('disabled', locked);
+  $('dailyBtn').classList.toggle('primary', !locked && !won);
+  $('dailyCard').classList.toggle('hot', !locked && !won);
+  $('giftText').textContent = ready ? `${GIFTS[save.gift.step % GIFTS.length]} scroll${GIFTS[save.gift.step % GIFTS.length] > 1 ? 's' : ''} waiting for you.` : locked ? 'Opens after your first victory.' : `Next gift in ${hoursLeft()}.`;
+  $('giftBtn').textContent = ready ? 'Open' : 'Look';
+  $('giftBtn').classList.toggle('primary', ready);
+  $('giftCard').classList.toggle('hot', ready);
+  $('taskTime').textContent = 'new in ' + hoursLeft();
+  $('taskList').innerHTML = tasksToday(save).map((t) => `<div class="task ${t.paid ? 'ok' : ''}"><span>${t.paid ? '✔ ' : ''}${t.text}</span><span>${t.paid ? '+1 📜' : t.got + '/' + t.n}</span><div class="xpbar"><i style="width:${Math.round(t.got / t.n * 100)}%"></i></div></div>`).join('');
+}
+
+function showGift() {
+  const ready = giftReady(save), at = save.gift.step % GIFTS.length;
+  $('giftRow').innerHTML = GIFTS.map((n, k) => `<div class="${k < at ? 'got' : k === at && ready ? 'now' : ''}">Day ${k + 1}<b>${k === 6 ? '👑' : '📜'}</b>${k < at ? '✔' : '+' + n}</div>`).join('');
+  $('giftMsg').textContent = ready ? 'Scrolls pay for studies at the Royal Academy. Missing a day never sends you back.' : `Next gift in ${hoursLeft()}.`;
+  $('giftClaim').textContent = ready ? 'Take it' : 'Close';
+  show('gift');
+}
+function takeGift() {
+  const n = claimGift(save);
+  hide('gift');
+  if (!n) { audio.play('click'); return; }
+  persist(); audio.play('victory');
+  if (screen === 'levels') drawToday();
+  setHint(`+${n} scroll${n > 1 ? 's' : ''}! Spend them at the Royal Academy.`, 4);
 }
 
 function showResearch(from) {
@@ -875,6 +1014,14 @@ function renderResearch() {
     };
     card.querySelector('.row').appendChild(b);
     grid.appendChild(card);
+  }
+  const looks = $('looks');
+  looks.innerHTML = '';
+  for (const c of castleLooks(save)) {
+    const hex = (v) => '#' + v.toString(16).padStart(6, '0');
+    const b = el('button', 'look' + (save.castle === c.id ? ' on' : '') + (c.open ? '' : ' shut'), `<i style="background:linear-gradient(135deg, ${hex(c.a)} 55%, ${hex(c.b)} 55%)"></i>${c.open ? c.name : '🔒 ' + c.rank}`);
+    b.onclick = () => { if (!c.open) { audio.play('deny'); return; } save.castle = c.id; persist(); audio.play('click'); renderResearch(); };
+    looks.appendChild(b);
   }
 }
 
@@ -908,17 +1055,22 @@ function applySettings() {
   fx.settings.reduceFlash = st.reduceFlash;
 }
 
-// Build sector n (deterministic per campaign seed) and brief the player on anything new.
-function startSector(n) {
+// Build realm n (deterministic per campaign seed). The briefing only appears when there is something new to show.
+function startSector(n) { startBattle(generateSector(save.seed, n)); }
+function startDaily() { startBattle(dailyLevel(save)); }
+const again = () => (game.L.daily ? startDaily() : startSector(game.sector));
+
+function startBattle(L) {
   hideAllScreens(); closeMenu(); setHint('');
   if (game) game.dispose();
-  const L = generateSector(save.seed, n);
+  const n = L.sector;
   game = new Game(L);
   const list = $('introList');
   list.innerHTML = '';
   for (const t of L.newTowers) list.appendChild(el('div', 'intro-item', `<img alt="" src="${icons.tower[t]}"><div><b>${TOWERS[t].name}<span class="tag">NEW TOWER</span></b><span class="muted">${TOWERS[t].desc}</span></div>`));
   for (const id of L.newSpells) { const sp = SPELLS[id]; list.appendChild(el('div', 'intro-item', `<div style="font-size:44px;width:64px;text-align:center">${sp.icon}</div><div><b>${sp.name}<span class="tag">NEW ABILITY</span></b><span class="muted">${sp.desc}</span></div>`)); }
-  for (const type of L.intro) list.appendChild(el('div', 'intro-item', `<img alt="" src="${icons.enemy[type]}"><div><b>${ENEMIES[type].name}<span class="tag" style="background:#ff8a7a">ENEMY</span></b><span class="muted">${ENEMIES[type].desc}</span></div>`));
+  if (n > 1) for (const type of L.intro) list.appendChild(el('div', 'intro-item', `<img alt="" src="${icons.enemy[type]}"><div><b>${ENEMIES[type].name}<span class="tag" style="background:#ff8a7a">ENEMY</span></b><span class="muted">${ENEMIES[type].desc}</span></div>`));
+  if (!list.children.length || save.best >= n) { deploy(); return; }
   $('introNum').textContent = `Realm ${n} · ${biomeTag(L)} · ${modeTag(L)}`;
   $('introName').textContent = L.name;
   $('introDesc').textContent = L.desc;
@@ -932,13 +1084,15 @@ function deploy() {
   show('hud');
   buildSpellButtons();
   game.hud = {};
-  game.speed = 1;
-  $('speedBtn').textContent = '1x';
+  game.speed = game.tutorial === 0 ? 1 : lastSpeed;
+  $('speedBtn').textContent = game.speed + 'x';
+  drawBoonBar();
   screen = 'playing';
   audio.setMode('game');
   Platform.gameplayStart();
+  tell('level_started');
   if (game.tutorial === 0) game.tutorialHint();
-  else banner('Realm ' + game.sector, game.L.name);
+  else banner(game.L.daily ? 'Battle of the day' : 'Realm ' + game.sector, game.L.daily ? modeTag(game.L) : game.L.name);
 }
 
 function pauseGame() {
@@ -957,47 +1111,85 @@ function resumeGame() {
 }
 
 function showResult() {
-  const s = game.sim, L = game.L, n = game.sector;
+  const s = game.sim, L = game.L, n = game.sector, daily = !!L.daily;
   screen = 'result';
-  closeMenu(); setHint('');
+  closeMenu(); setHint(''); hide('boon');
   Platform.gameplayStop();
   const win = s.over === 'victory';
   const stars = win ? starsForLives(s.lives, s.maxLives) : 0;
-  const prev = save.sectorStars[n] || 0;
-  let record = false;
-  if (win) {
-    if (stars > prev) { save.sectorStars[n] = stars; save.starTotal += stars - prev; }
+  const prev = daily ? 0 : save.sectorStars[n] || 0;
+  let record = false, scrolls = 0, prize = 0;
+  if (win && daily) prize = finishDaily(save, stars);
+  if (win && !daily) {
+    if (stars > prev) { scrolls = stars - prev; save.sectorStars[n] = stars; save.starTotal += scrolls; }
     if (n > save.best) { save.best = n; record = n > 1; }
     if (n >= save.sector) save.sector = n + 1;
     save.history = [{ n, name: L.name, biome: L.biome, mode: L.mode, stars: Math.max(stars, prev) }, ...save.history.filter((h) => h.n !== n)].slice(0, 12);
     if (n === 1) save.tutorialDone = true;
-    persist();
-    Platform.happytime();
   }
-  $('resultTitle').textContent = win ? `Realm ${n} defended!` : 'The castle has fallen';
+  const was = rankOf(save.xp), xp = battleXp(s, win, stars, n), ranks = addXp(save, xp);
+  const st = s.stats;
+  const tasks = addTasks(save, { win: win ? 1 : 0, kill: st.kills, early: st.early, meteor: st.meteors, build: st.built, up: st.upgrades, perfect: st.perfect, boon: game.boonCount || 0 });
+  persist();
+  if (win) Platform.happytime();
+  tell(win ? 'level_completed' : 'level_failed');
+
+  $('resultTitle').textContent = win ? (daily ? 'Battle of the day won!' : `Realm ${n} defended!`) : 'The castle has fallen';
   const starsEl = $('resultStars');
   starsEl.innerHTML = win ? [0, 1, 2].map((k) => `<span class="${k < stars ? 'star-on' : 'star-off'}">★</span>`).join('') : '<span class="show" style="transform:none">💥</span>';
   if (win) [0, 1, 2].forEach((k) => setTimeout(() => { const sp = starsEl.children[k]; if (!sp) return; sp.classList.add('show'); if (k < stars) audio.play('star'); }, 350 + k * 320));
-  const newPts = Math.max(0, stars - prev);
-  const next = win ? generateSector(save.seed, n + 1) : null;
-  $('resultMsg').textContent = win
-    ? `${record ? '🏆 New record! ' : ''}${newPts > 0 ? `+${newPts} research point${newPts > 1 ? 's' : ''}. ` : ''}Next: ${next.name}, ${BIOMES[next.biome].name} · ${MODES[next.mode].name}${next.boss ? ' · Boss' : ''}.`
-    : `You held out until wave ${s.wave} of ${s.totalWaves}. Retry the same battlefield, or study at the Royal Academy first.`;
-  $('resultStats').innerHTML = `<span>Raiders defeated</span><span>${s.stats.kills}</span><span>Lives left</span><span>${s.lives}/${s.maxLives}</span><span>Best realm</span><span>${save.best}</span>`;
-  $('resNext').classList.toggle('hidden', !win);
+  const next = win && !daily ? generateSector(save.seed, n + 1) : null;
+  const left = Math.max(1, s.totalWaves - s.wave + 1);
+  $('resultMsg').textContent = next ? (next.newTowers.length ? `Next realm unlocks the ${TOWERS[next.newTowers[0]].name}!` : `Next: ${next.name}, ${BIOMES[next.biome].name} · ${MODES[next.mode].name}${next.boss ? ' · Boss' : ''}`)
+    : win ? `A new map waits in ${hoursLeft()}.` : left <= 2 ? `So close! Only ${left === 1 ? 'the last wave' : left + ' waves'} left.` : `You held out until wave ${s.wave} of ${s.totalWaves}. You still earned honour.`;
+  const lines = [];
+  for (const r of ranks) lines.push(`<span class="up">🎖️ New rank: ${r.name}! +${r.scrolls} 📜${r.look ? ' and new castle colours' : ''}</span>`);
+  if (record) lines.push('<span class="win">🏆 Your furthest realm yet</span>');
+  if (scrolls) lines.push(`<span class="win">+${scrolls} 📜 for stars</span>`);
+  if (prize) lines.push(`<span class="win">+${prize} 📜 for the battle of the day</span>`);
+  for (const t of tasks.done) lines.push(`<span class="win">✔ ${t.text}: +1 📜</span>`);
+  if (tasks.all) lines.push('<span class="up">All three tasks done: +2 📜</span>');
+  $('earned').innerHTML = lines.join('');
+  // The honour bar fills from where it was.
+  $('resBar').style.transition = 'none'; $('resBar').style.width = (ranks.length ? 0 : Math.round(was.part * 100)) + '%'; void $('resBar').offsetWidth; $('resBar').style.transition = '';
+  $('resRank').textContent = '🎖️ ' + rankOf(save.xp).name;
+  $('resXp').textContent = `+${xp} honour`;
+  setTimeout(() => { $('resBar').style.width = Math.round(rankOf(save.xp).part * 100) + '%'; }, 500);
+  $('resultStats').innerHTML = `<span>Raiders defeated</span><span>${st.kills}</span><span>Perfect waves</span><span>${st.perfect}/${s.totalWaves}</span><span>Lives left</span><span>${s.lives}/${s.maxLives}</span>`;
+  $('resNext').classList.toggle('hidden', !win || daily);
   $('resNext').textContent = `Realm ${n + 1} ▶`;
   $('resRetry').textContent = win ? '↻ Replay' : '↻ Retry';
+  $('resRetry').classList.toggle('primary', !win);
+  const free = researchPoints().free;
+  $('resStudy').classList.toggle('hidden', free < 1);
+  $('resStudy').textContent = `📜 Study (${free})`;
   hide('hud');
   show('result');
 }
 
+let adBusy = false, adOpen = false, away = false, prerollDue = !!(portal && portal.preroll);
+const hush = () => audio.setPaused(adOpen || away || !!(portal && portal.held));
+const tell = (name) => { if (portal && portal.tell) portal.tell(name); };
+const progress = (p, text) => { setLoad(p, text); if (portal && portal.progress) portal.progress(p); };
 async function withAd(fn) {
+  if (adBusy) return; // a second press while the ad is loading
+  adBusy = true;
   await Platform.midgameAd({
-    onPause: () => { audio.setPaused(true); },
-    onResume: () => { audio.setPaused(false); },
+    onPause: () => { adOpen = true; pauseGame(); hush(); },
+    onResume: () => { adOpen = false; hush(); },
   });
+  adBusy = false;
   fn();
 }
+// Portals with an ad before the game show it after the first press of Play.
+function play() {
+  const go = () => (save.best === 0 && !save.tutorialDone && portal && portal.preroll ? startSector(1) : showLevels());
+  if (!prerollDue) return go();
+  prerollDue = false;
+  withAd(go);
+}
+// Leaving the game pauses and mutes it, also when the player only clicks beside it.
+function leave(gone) { away = gone; if (gone) pauseGame(); hush(); }
 
 // =====================================================================
 // Input: tap to select, drag to pan, wheel/pinch to zoom.
@@ -1036,7 +1228,7 @@ function setupInput(canvas) {
       drag.x = e.clientX; drag.y = e.clientY;
     } else if (game && screen === 'playing' && game.armed === 'airstrike' && e.pointerType === 'mouse') {
       const p = world.pick(e.clientX, e.clientY);
-      if (p) { world.marker.visible = true; const w = toWorld(p.x, p.y); world.marker.position.set(w.x, 0.16, w.z); world.marker.scale.setScalar(SPELLS.airstrike.radius); }
+      if (p) { world.marker.visible = true; const w = toWorld(p.x, p.y); world.marker.position.set(w.x, 0.16, w.z); world.marker.scale.setScalar(SPELLS.airstrike.radius * game.sim.mods.meteorR); }
     }
   });
   const up = (e) => {
@@ -1096,6 +1288,7 @@ function setupKeys() {
         if (t && k === 's') { game.sim.sell(game.selected); closeMenu(); return; }
         if (t && k === 't') { game.sim.cycleMode(game.selected); refreshMenu(); return; }
       }
+    } else if (screen === 'boon' && k >= '1' && k <= '3') { const id = game.offer && game.offer[+k - 1]; if (id) pickBoon(id, $('boonRow').children[+k - 1]);
     } else if (screen === 'paused' && (k === 'escape' || k === 'p')) {
       if (isShown('settings')) { hide('settings'); persist(); show('pause'); } else resumeGame();
     } else if (screen === 'intro' && (k === 'enter' || k === ' ')) deploy();
@@ -1112,13 +1305,14 @@ function callWave() {
 
 function cycleSpeed() {
   game.speed = game.speed === 1 ? 2 : game.speed === 2 ? 3 : 1;
+  lastSpeed = game.speed;
   $('speedBtn').textContent = game.speed + 'x';
   audio.play('click');
 }
 
 function wireButtons() {
   const on = (id, fn) => $(id).addEventListener('click', (e) => { e.stopPropagation(); audio.init(); fn(); });
-  on('playBtn', () => { audio.play('click'); showLevels(); });
+  on('playBtn', () => { audio.play('click'); play(); });
   on('deployBtn', () => { audio.play('click'); startSector(save.sector); });
   on('researchBtn', () => { audio.play('click'); showResearch('title'); });
   on('settingsBtn', () => { audio.play('click'); showSettings('title'); });
@@ -1133,29 +1327,39 @@ function wireButtons() {
   on('introGo', () => { audio.play('click'); deploy(); });
   on('pauseBtn', () => { audio.play('click'); pauseGame(); });
   on('resumeBtn', () => { audio.play('click'); resumeGame(); });
-  on('restartBtn', () => { const n = game.sector; withAd(() => startSector(n)); });
+  on('restartBtn', () => { withAd(again); });
   on('pauseSettings', () => { audio.play('click'); showSettings('pause'); });
   on('quitBtn', () => { audio.play('click'); showLevels(); });
   on('speedBtn', cycleSpeed);
   on('waveBtn', callWave);
   on('resMenu', () => { audio.play('click'); showLevels(); });
-  on('resRetry', () => { const n = game.sector; withAd(() => startSector(n)); });
+  on('resStudy', () => { audio.play('click'); showResearch('levels'); });
+  on('dailyBtn', () => { if (save.best < 1) { audio.play('deny'); return; } audio.play('click'); startDaily(); });
+  on('giftBtn', () => { audio.play('click'); showGift(); });
+  on('giftClaim', takeGift);
+  on('resRetry', () => { withAd(again); });
   on('resNext', () => { const n = game.sector + 1; withAd(() => startSector(n)); });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); });
+  document.addEventListener('visibilitychange', () => { if (portal) leave(document.hidden); else if (document.hidden) pauseGame(); });
+  if (portal) {
+    window.addEventListener('blur', () => leave(true));
+    window.addEventListener('focus', () => leave(false));
+  }
   window.addEventListener('resize', () => positionMenu());
 }
 
 // =====================================================================
 async function boot() {
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
-  setLoad(5, 'Summoning the royal court…');
+  progress(5, 'Summoning the royal court…');
   const sdkReady = Platform.init();
+  if (portal && portal.first) { await sdkReady; document.body.classList.remove('waiting'); }
+  if (portal && 'onHold' in portal) { portal.onHold = (stop) => { if (stop) pauseGame(); hush(); }; hush(); }
   world = new World($('scene'));
   fx = new FX(world.scene, world.camera);
   floaters = new Floaters($('overlay'));
-  setLoad(15, 'Raising the castle walls…');
-  icons = await renderIcons((k) => setLoad(15 + k * 60));
-  setLoad(80, 'Sounding the horns…');
+  progress(15, 'Raising the castle walls…');
+  icons = await renderIcons((k) => progress(15 + k * 60));
+  progress(80, 'Sounding the horns…');
   await sdkReady;
   Platform.loadingStart();
   // Reload the save now that the SDK storage backend may be live.
@@ -1169,17 +1373,22 @@ async function boot() {
   timer.connect(document);
   world.renderer.setAnimationLoop((ts) => {
     timer.update(ts);
+    if (adOpen) return; // the picture stands still behind an ad
     const realDt = Math.min(timer.getDelta(), 0.1);
     if (game) game.update(realDt);
     fx.shakeOffset(realDt, world.shakeOffset);
+    world.tick(realDt);
+    world.watch(realDt);
     world.updateCamera();
     world.render();
   });
-  setLoad(100, 'Ready!');
+  progress(100, 'Ready!');
   Platform.loadingStop();
   hide('loading');
-  showTitle();
-  window.__tf = { get game() { return game; }, world, save, startSector, showResult, generateSector };
+  // A new player lands straight in the first battle. Everyone else gets the title screen.
+  if (save.best === 0 && !save.tutorialDone && !(portal && portal.preroll)) { startSector(1); banner('Tiny Bastion', 'Protect the castle!'); } else showTitle();
+  requestAnimationFrame(() => tell('game_ready'));
+  window.__tf = { get game() { return game; }, fx, world, save, startSector, showResult, generateSector };
 }
 
 boot();

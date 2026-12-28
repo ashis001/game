@@ -10,17 +10,27 @@ var _refuel: Point; var _board: Point; var _cut := 0.0; var scene_on := false; v
 var goal: Dictionary; var boss: Zombie; var people: Array = []; var _boom: Node3D; var _ship: Node3D; var stars := 0; var _ended := false
 var powers := {}; var _dry := 0; var _since_p := 0; var _given := {}; var brk := 0.0; var heads := 0; var _cry := 0
 
-func begin(i: int) -> void:
-	index = i; def = Defs.M[i]; var d := G.director; d.diff = def.diff; d.cleared.connect(_cleared); started = Time.get_ticks_msec() / 1000.0
+func begin(d_: Dictionary, i: int) -> void:
+	index = i; def = d_; var d := G.director; d.diff = def.diff * Save.ease([0.85, 1.0, 1.18]); d.cleared.connect(_cleared); started = Time.get_ticks_msec() / 1000.0
 	goal = Defs.GOAL[def.goal]; d.boss = def.get("boss", false); _ship = G.station.ship; G.station.dock(0.0)
+	var run: bool = def.has("endless"); if run: Run.rng.seed = def.seed
+	var where: PackedVector3Array = (G.station.spots if def.goal == "logs" else Run.ground(3, 13.0, 1.3, true, 9.0, 25.0, 9.0)) if run else G.station.fuel if def.goal == "fuel" else G.station.spots
 	if def.goal == "fuel":
-		for p in G.station.fuel: _can(p)
+		for p in where: _can(p)
 	else:
-		for k in G.station.spots.size(): _job(k, G.station.spots[k])
+		for k in where.size(): _job(k, where[k])
+	if run:
+		for ci in G.train.cars.size(): if ci < Run.cars.size(): G.train.cars[ci].hp = G.train.cars[ci].max_hp * Run.cars[ci]
+		if Run.has("fog"): var e := G.station.we.environment; e.fog_density *= 3.0; e.volumetric_fog_density *= 2.0
 	_crates(); _points(); _gate()
 	if def.mechanic and not Save.d.mechanic: _mechanic()
 	var g: Dictionary = G.station.L.game
-	for e in g.groups + (g.get("groups_night", []) if def.night else []): d.group(Vector3(-e[0], 0, e[1]), roundi(e[2] * lerpf(1.0, def.diff, 0.6)), e[3])
+	if run:      # packs wherever the generator puts them, more of them further down the line
+		var ex := ["", "", "runner", "brute" if def.diff > 1.6 else "", "spitter" if def.diff > 1.3 else "", "screamer" if def.night else ""]
+		for p in Run.ground(3 + mini(Run.stop / 2, 4), 10.0, 1.0, true, 8.0, 99.0, 17.0): d.group(p, roundi(Run.rng.randi_range(2, 4) * lerpf(1.0, def.diff, 0.6) * (1.5 if Run.has("swarm") else 1.0)), ex[Run.rng.randi() % ex.size()])
+	else:
+		for e in g.groups + (g.get("groups_night", []) if def.night else []): d.group(Vector3(-e[0], 0, e[1]), roundi(e[2] * lerpf(1.0, def.diff, 0.6)), e[3])
+	if run: Run.clear_step(15.0)
 	_arrive()
 
 func _can(p: Vector3) -> void:
@@ -44,7 +54,7 @@ func _job(i: int, p: Vector3) -> void:
 			for k in 4: var a := Player.person(k + i * 4); c.add_child(a); var an := Anim.new(a); an.loop("Idle_Neutral"); an.seek_random(); a.position = Vector3(cos(k * 1.57 + rnd) * 1.1, 0, sin(k * 1.57 + rnd) * 1.1); a.rotation.y = randf() * TAU; people.append({"n": a, "a": an, "g": i, "path": PackedVector3Array(), "i": 0, "go": false, "v": randf_range(4.4, 5.6)})
 			_glow(c, Color(1, 0.75, 0.45), 2.0, 1.6, 5.0)
 			c.cond = func(): return not c.has_meta("done")
-			c.on_use = func(): r.queue_free(); c.set_meta("done", true); cans.erase(c); once("can"); Sfx.play("objective", p, 0.8); G.hud.banner("%d SURVIVORS FREED" % [10, 10, 11][i], Hud.GREEN, 2.0); Save.xp(25); _lead(i)
+			c.on_use = func(): r.queue_free(); c.set_meta("done", true); cans.erase(c); once("can"); Sfx.play("objective", p, 0.8); G.hud.banner("%d SURVIVORS FREED" % [10, 10, 11][i], Hud.GREEN, 2.0); Save.xp(25); Feats.add("saved"); _lead(i)
 		"power":
 			var m := Models.place("PH2_Generator", c, Vector3.ZERO, rnd + PI / 2, 1.5); Models.box_body(c, Vector3(0.9, 1.1, 1.4), Vector3(0, 0.55, 0), Vector3(0, rnd, 0), G.OBSTACLE)
 			c.on_start = func(): Sfx.play("crank", p, 0.9)
@@ -88,16 +98,18 @@ func _open_gate() -> void:
 
 func _crates() -> void:
 	var loot := [["PH_old_military_crate", {"ammo": [25, 40], "scrap": [3, 6]}], ["PH_wooden_crate_01", {"wood": [4, 8], "food": [2, 4]}], ["PH_metal_tool_chest", {"parts": [1, 2], "scrap": [6, 12]}], ["PH_wooden_crate_01", {"medicine": [1, 2], "food": [1, 3]}, true], ["PH_old_military_crate", {"ammo": [20, 35], "scrap": [4, 8]}], ["PH_wooden_crate_01", {"scrap": [8, 14], "wood": [3, 6]}], ["PH_metal_tool_chest", {"scrap": [5, 9], "rare": [0, 1]}, true], ["PH_old_military_crate", {"ammo": [15, 30], "food": [2, 3]}]]
-	for i in mini(loot.size(), G.station.crates.size()):
-		var e: Array = loot[i]; var c := Point.make(G.run, G.station.crates[i], "SEARCH", "wooden-crate", 1.1, 2.3, Callable()); var r := c.ring(Color(1, 0.75, 0.3, 0.5), 2.6)
+	var at: Array = Array(G.station.crates); if def.has("endless"): at.shuffle()
+	for i in mini(loot.size(), at.size()):
+		var e: Array = loot[i]; var c := Point.make(G.run, at[i], "SEARCH", "wooden-crate", 1.1, 2.3, Callable()); var r := c.ring(Color(1, 0.75, 0.3, 0.5), 2.6)
 		Models.place(e[0], c, Vector3.ZERO, randf_range(-0.4, 0.4), 1.2 if e[0] != "PH_wooden_crate_01" else 0.95)
 		c.on_start = func(): Sfx.play("search", c.global_position, 0.6)
 		c.on_use = func():
 			c.cond = func(): return false
-			r.queue_free(); var mul: float = 1.0 + 0.2 * Save.d.storage
+			r.queue_free(); var mul: float = (1.0 + 0.2 * Save.d.storage) * (2.0 if Run.has("rich") else 1.0)
 			for k in e[1]:
 				var n := roundi(randi_range(e[1][k][0], e[1][k][1]) * mul)
 				if n > 0: gain(k, n); G.hud.toast("+%d %s" % [n, k.to_upper()], Defs.COLOR[k], Defs.ICON[k])
+			if e[0] == "PH_old_military_crate" and Save.d.bombs < 5: Save.d.bombs += 1; G.hud.toast("+1 PIPE BOMB", Hud.ORANGE, "w_PipeBomb")
 			if e.size() > 2: Save.d.medkits += 1; G.hud.toast("+1 MEDICAL KIT", Hud.GREEN, "first-aid-kit")
 			Sfx.play("pickup", c.global_position, 0.9); Fx.dust_puff(c.global_position + Vector3.UP * 0.5, 0.7); Save.xp(4)
 
@@ -126,7 +138,7 @@ func _mechanic() -> void:
 
 # ---------------------------------------------------------------- the opening, shot by shot
 func _arrive() -> void:
-	story = Defs.STORY[index]; var tr := G.train; tr.distance = G.station.L.track.stop - 74.0; tr.place(); tr.running = true
+	story = def.story if def.has("story") else Defs.STORY[index]; var tr := G.train; tr.distance = G.station.L.track.stop - 74.0; tr.place(); tr.running = true
 	scene_on = true; G.player.hide_(true); G.cam.follow = G.player; objective = ""; _stage = 0 if index == 0 and not Save.d.completed.has(def.id) else 1; _st = 0
 	if _stage == 1: _roll()
 	else: G.hud.fade = 1.0
@@ -147,6 +159,7 @@ func _control() -> void:
 	_stage = 9; scene_on = false; phase = P.SCAVENGE; G.hud.card = ""; G.hud.fade = 0
 	if _walk: _walk.queue_free(); _walk = null
 	_halt(); var out := G.train.cars[0].to_global(Vector3(-5.6, 0, 3.4)); G.player.global_position = out; G.player.aim = G.train.cars[0].global_basis * Vector3(-1, 0, 0); G.player.rotation.y = atan2(G.player.aim.x, G.player.aim.z); G.player.hide_(false); G.cam.follow = G.player; G.cam.focus = out; G.cam.release(1.8)
+	if def.has("endless"): Run.clear_step(12.0)
 	_shop(); _works(); _gaps()
 	G.director.calm = 14.0; G.director.ambient = true; G.hud.banner(goal.start, Hud.ORANGE, 2.6); Sfx.ui("objective"); started = Time.get_ticks_msec() / 1000.0
 func _opening(dt: float) -> void:
@@ -186,16 +199,17 @@ func once(k: String) -> void:
 
 func gain(r: String, n: int) -> void: Save.add(r, n); gained[r] = gained.get(r, 0) + n
 func kill(z: Zombie) -> void:
-	kills += 1; Save.d.kills += 1; heads += int(z.headless); G.director.killed(z, z.headless); G.player.scored(z.headless); var p := z.global_position; var loot := (2 if powers.has("scrap") else 1) * 1 + 0.25 * Save.sk("scrapper"); var s := roundi(randi_range(z.def.scrap / 2, z.def.scrap) * loot)
+	kills += 1; Save.d.kills += 1; Feats.add("kills"); Feats.add("heads", int(z.headless)); Feats.add("boss", int(z.kind == "boss")); heads += int(z.headless); G.director.killed(z, z.headless); G.player.scored(z.headless); var p := z.global_position; var loot := (2 if powers.has("scrap") else 1) * Run.k("scav", 0.4) * (1.5 if Run.has("scarce") else 1.0) + 0.25 * Save.sk("scrapper"); var s := roundi(randi_range(z.def.scrap / 2, z.def.scrap) * loot)
 	if s > 0: Pickup.drop("scrap", s, p)
 	# what drops leans towards what is missing: nearly dry means ammunition, hurt with no kits left means a kit
-	var r: int = Save.d.res.ammo; if randf() < (0.62 if r < 80 else 0.40 if r < 200 else 0.2): Pickup.drop("ammo", roundi(randi_range(8, 16) * loot), p)
+	var r: int = Save.d.res.ammo; if randf() < (0.62 if r < 80 else 0.40 if r < 200 else 0.2) * (0.5 if Run.has("scarce") else 1.0): Pickup.drop("ammo", roundi(randi_range(8, 16) * loot), p)
 	_dry += 1; var want: float = (0.018 + 0.004 * _dry if Save.d.medkits == 0 else 0.0) * (2.2 if G.player.hp < G.player.max_hp * 0.45 else 1.0) / G.director.rank
 	if randf() < want: _dry = 0; Pickup.drop("medkit", 1, p)
-	_since_p += int(z.horde); if z.horde and _since_p > 9 and randf() < 0.09 and powers.is_empty() and G.run.find_children("*", "Pickup", false, false).all(func(q): return q.power == ""): _since_p = 0; Pickup.reward(_pick(), p)
-	if z.big: Pickup.drop("parts", 1, p)
+	_since_p += int(z.horde); if z.horde and _since_p > 9 and randf() < 0.09 * Run.k("lucky", 0.6) and powers.is_empty() and G.run.find_children("*", "Pickup", false, false).all(func(q): return q.power == ""): _since_p = 0; Pickup.reward(_pick(), p)
+	if z.big: Pickup.drop("parts", 1, p); if Save.d.bombs < 5 and randf() < 0.5: Pickup.drop("bomb", 1, p)
 	if randf() < 0.08: Pickup.drop("medicine", 1, p)
-	if Save.xp(roundi(z.def.xp * (1.5 if z.headless else 1.0))): G.hud.banner("LEVEL UP!   LV. %d" % Save.d.level, Hud.YELLOW, 2.0); Sfx.ui("levelup"); G.hud.toast("SKILL POINT EARNED", Hud.YELLOW, "spark-plug"); G.player.max_hp = Save.max_hp(); G.player.hp = G.player.max_hp
+	if Run.n("vamp") > 0 and G.player.alive(): G.player.hp = minf(G.player.max_hp, G.player.hp + 2.0 * Run.n("vamp"))
+	if Save.xp(roundi(z.def.xp * (1.5 if z.headless else 1.0))): Feats.top("level", Save.d.level); G.hud.banner("LEVEL UP!   LV. %d" % Save.d.level, Hud.YELLOW, 2.0); Sfx.ui("levelup"); G.hud.toast("SKILL POINT EARNED", Hud.YELLOW, "spark-plug"); G.player.max_hp = Save.max_hp(); G.player.hp = G.player.max_hp
 
 ## Never the same one twice running, and never one that would do nothing.
 func _pick() -> String:
@@ -294,7 +308,9 @@ func _ending(dt: float) -> void:
 	if _fs < 3: skip_k = move_toward(skip_k, 1.0 if Inp.skip() else 0.0, dt / 0.8); if skip_k >= 1: _fs = 3; G.hud.card = ""; G.hud.hush(); _done()
 func fail(why: String) -> void:
 	if phase in [P.FAILED, P.DONE, P.DEPART]: return
-	phase = P.FAILED; G.director.stop(); Save.store(); G.main.ended(false, why, 0)
+	phase = P.FAILED; G.director.stop()
+	if def.has("endless"): Run.kills += kills; Run.heads += heads; Run.record()
+	Save.store(); G.main.ended(false, why, 0)
 
 func _process(dt: float) -> void:
 	if not G.playing(): return
@@ -352,6 +368,8 @@ func _text() -> void:
 		P.BOARD: objective = "BOARD THE SHIP AT THE PIER" if def.goal == "beacon" else "BOARD THE TRAIN" + help; waypoint = _board.global_position; way_icon = "steam-locomotive"
 ## One star for getting out, one for a train in good shape, one for beating the clock.
 func _done() -> void:
+	Feats.add("stops")
+	if def.has("endless"): phase = P.DONE; Run.cleared(self); G.main.ended(true, "", 0); return
 	phase = P.DONE; var d: Dictionary = Save.d; var t := Time.get_ticks_msec() / 1000.0 - started
 	stars = 1 + int(G.train.hp() >= G.train.max_hp() * 0.7) + int(t <= def.par); d.stars[def.id] = maxi(int(d.stars.get(def.id, 0)), stars)
 	if not d.completed.has(def.id): d.completed.append(def.id)

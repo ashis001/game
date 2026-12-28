@@ -38,7 +38,7 @@ static func ze(n: String) -> Material:
 		s.albedo_color = G.col(d.tint)
 		s.metallic = d.metal
 		s.roughness = 1.0 - d.smooth
-		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if RenderingServer.get_current_rendering_method() == "mobile" else BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		if d.tex != "":
 			s.albedo_texture = tex(d.tex, "albedo")
 			s.normal_enabled = true; s.normal_texture = tex(d.tex, "normal")
@@ -48,6 +48,7 @@ static func ze(n: String) -> Material:
 			s.normal_enabled = true; s.normal_texture = load(b + "_normal.png")
 			s.metallic = 1.0; s.roughness = 1.0
 			s.metallic_texture = load(b + "_mask.png"); s.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+			if n != "Loco": s.rim_enabled = true; s.rim = 0.55; s.rim_tint = 0.35
 			s.roughness_texture = load(b + "_mask.png"); s.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
 		if d.has("emission"):
 			s.emission_enabled = true

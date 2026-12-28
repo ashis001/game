@@ -1,7 +1,7 @@
 // Pure simulation: plain objects only, no three.js and no DOM, so it can be tested in Node.
 import {
   TOWERS, ENEMIES, SPELLS, RESEARCH, START_LIVES, SELL_REFUND,
-  WAVE_COUNTDOWN, EARLY_CALL_GOLD_PER_SEC,
+  WAVE_COUNTDOWN, EARLY_CALL_GOLD_PER_SEC, BOONS, BOON_ORDER, RARITY, PERFECT_GOLD,
 } from './data.js';
 
 export function parseWave(text) {
@@ -100,6 +100,8 @@ export function researchMods(research) {
     airDmg: 1 + 0.25 * rank('air'),
     costMul: 1 - 0.08 * rank('logistics'),
     empSlowTime: 1 + rank('emp') * 0.15,
+    // changed only by blessings, for one battle
+    rate: 1, range: 1, bounty: 1, crit: 0, multi: 0, burn: 0, freeze: 0, castle: 0, meteorR: 1,
   };
 }
 
@@ -145,7 +147,11 @@ export class Sim {
       empblast: { cd: 0, max: SPELLS.empblast.cooldown },
     };
     this.pendingStrikes = [];
-    this.stats = { kills: 0, leaks: 0, built: 0, goldEarned: 0 };
+    this.stats = { kills: 0, leaks: 0, built: 0, goldEarned: 0, upgrades: 0, early: 0, meteors: 0, perfect: 0 };
+    this.boons = {};           // blessing id -> times taken
+    this.leaked = {};          // waveId -> true when something got through
+    this.streak = 0;           // perfect waves in a row
+    this.castleCd = 0;
   }
 
   emit(type, data = {}) { this.events.push({ type, ...data }); }
@@ -156,6 +162,45 @@ export class Sim {
     return lv.upgrade ? Math.round(lv.upgrade * this.mods.costMul) : null;
   }
   sellValue(t) { return Math.floor(t.spent * SELL_REFUND); }
+
+  rangeOf(t) { return TOWERS[t.type].levels[t.level].range * this.mods.range; }
+
+  // Three different blessings the player can still use.
+  offerBoons(rand = Math.random) {
+    const pool = BOON_ORDER.filter((id) => {
+      const b = BOONS[id];
+      if ((this.boons[id] || 0) >= b.max) return false;
+      if (b.tower && (TOWERS[b.tower].unlock > (this.level.sector || 1) || (b.rar === 0 && !this.towers.some((t) => t && t.type === b.tower)))) return false;
+      if (b.lives && this.lives >= this.maxLives) return false;
+      if (b.free && !this.towers.some((t) => t && t.level < 2)) return false;
+      return true;
+    });
+    const out = [];
+    while (out.length < 3 && pool.length) {
+      const total = pool.reduce((s, id) => s + RARITY[BOONS[id].rar].w, 0);
+      let x = rand() * total, k = 0;
+      while (k < pool.length - 1 && (x -= RARITY[BOONS[pool[k]].rar].w) > 0) k++;
+      out.push(pool.splice(k, 1)[0]);
+    }
+    return out;
+  }
+  boonGold() { return 70 + 15 * this.wave; }
+
+  takeBoon(id) {
+    const b = BOONS[id], m = this.mods;
+    this.boons[id] = (this.boons[id] || 0) + 1;
+    if (b.dmg) m.dmg[b.dmg[0]] = (m.dmg[b.dmg[0]] || 1) + b.dmg[1];
+    if (b.add) m[b.add[0]] += b.add[1];
+    if (b.cost) m.costMul *= b.cost;
+    if (b.gold) this.gold += this.boonGold();
+    if (b.lives) this.lives = Math.min(this.maxLives, this.lives + b.lives);
+    if (b.meteor) { m.meteorR += 0.25; this.spells.airstrike.max *= 0.65; this.spells.airstrike.cd *= 0.65; }
+    if (b.free) {
+      const ts = this.towers.filter((t) => t && t.level < 2).sort((p, q) => q.spent - p.spent).slice(0, b.free);
+      for (const t of ts) { t.level++; this.emit('upgrade', { tower: t, free: true }); }
+    }
+    this.emit('boon', { id });
+  }
 
   build(padIdx, type) {
     if (this.towers[padIdx] || this.over) return false;
@@ -178,6 +223,7 @@ export class Sim {
     this.gold -= cost;
     t.spent += cost;
     t.level++;
+    this.stats.upgrades++;
     this.emit('upgrade', { tower: t });
     return true;
   }
@@ -206,6 +252,7 @@ export class Sim {
     if (this.countdown !== null && this.wave > 0) {
       bonus = Math.ceil(this.countdown) * EARLY_CALL_GOLD_PER_SEC;
       this.gold += bonus;
+      this.stats.early++;
     }
     this.startWave();
     return bonus;
@@ -252,6 +299,7 @@ export class Sim {
 
   damage(e, amount, dmgType) {
     if (!e.alive) return;
+    if (this.mods.crit && dmgType !== 'burn' && Math.random() < this.mods.crit) { amount *= 3; this.emit('crit', { enemy: e }); }
     const dealt = dmgType === 'phys' ? amount * (1 - e.armor) : amount;
     e.hp -= dealt;
     e.hitT = 0.09;
@@ -260,7 +308,7 @@ export class Sim {
 
   kill(e) {
     e.alive = false;
-    const bounty = Math.round(e.def.bounty * (this.level.bountyMul || 1));
+    const bounty = Math.round(e.def.bounty * (this.level.bountyMul || 1) * this.mods.bounty);
     this.gold += bounty;
     this.stats.kills++;
     this.stats.goldEarned += bounty;
@@ -279,6 +327,7 @@ export class Sim {
     e.alive = false;
     this.lives = Math.max(0, this.lives - e.def.lives);
     this.stats.leaks++;
+    this.leaked[e.wave] = true;
     this.emit('leak', { enemy: e, lives: e.def.lives });
     this.resolve(e);
     if (this.lives <= 0 && !this.over) {
@@ -292,7 +341,10 @@ export class Sim {
     if (this.remaining[e.wave] === 0 && this.lives > 0) {
       const bonus = 15 + 4 * (e.wave + 1);
       this.gold += bonus;
-      this.emit('waveClear', { wave: e.wave + 1, bonus });
+      let perfect = 0;
+      if (!this.leaked[e.wave]) { this.streak++; this.stats.perfect++; perfect = PERFECT_GOLD + 4 * Math.min(5, this.streak - 1); this.gold += perfect; }
+      else this.streak = 0;
+      this.emit('waveClear', { wave: e.wave + 1, bonus, perfect, streak: this.streak });
     }
   }
 
@@ -300,6 +352,7 @@ export class Sim {
     const s = this.spells.airstrike;
     if (s.cd > 0 || this.over) return false;
     s.cd = s.max;
+    this.stats.meteors++;
     this.pendingStrikes.push({ x, y, t: 0.9 });
     this.emit('airstrike', { x, y });
     return true;
@@ -344,6 +397,7 @@ export class Sim {
           if (Math.hypot(o.x - e.x, o.y - e.y) <= h.radius) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * h.perSec * dt);
         }
       }
+      if (e.burnT > 0) { e.burnT -= dt; this.damage(e, e.burnDps * dt, 'burn'); if (!e.alive) continue; }
       if (e.stunT > 0) { e.stunT -= dt; continue; }
       let speed = e.speed;
       if (e.slowT > 0) { e.slowT -= dt; speed *= 1 - e.slowAmt; }
@@ -358,32 +412,43 @@ export class Sim {
     for (const t of this.towers) {
       if (!t) continue;
       const def = TOWERS[t.type];
-      const lv = def.levels[t.level];
+      const lv = def.levels[t.level], range = lv.range * this.mods.range, rate = lv.rate * this.mods.rate;
       t.cd -= dt;
       if (t.cd > 0) continue;
       const dmgMul = this.mods.dmg[t.type] || 1;
       if (def.proj === 'pulse') {
         let hitAny = false;
         for (const e of this.enemies) {
-          if (!e.alive || Math.hypot(e.x - t.x, e.y - t.y) > lv.range) continue;
+          if (!e.alive || Math.hypot(e.x - t.x, e.y - t.y) > range) continue;
           hitAny = true;
           e.slowAmt = e.slowT > 0 ? Math.max(e.slowAmt, lv.slow) : lv.slow;
           e.slowT = Math.max(e.slowT, lv.slowTime * this.mods.empSlowTime);
+          if (this.mods.freeze && !e.def.boss && Math.random() < this.mods.freeze) e.stunT = Math.max(e.stunT, 1.1);
           this.damage(e, lv.dmg * dmgMul, def.dmgType);
         }
-        if (hitAny) { t.cd = 1 / lv.rate; this.emit('pulse', { tower: t, range: lv.range }); }
+        if (hitAny) { t.cd = 1 / rate; this.emit('pulse', { tower: t, range }); }
         else t.cd = 0;
         continue;
       }
-      const target = acquireTarget(t, this.enemies, t.mode, lv.range, def.targets);
+      const target = acquireTarget(t, this.enemies, t.mode, range, def.targets);
       if (!target) { t.cd = 0; continue; }
-      t.cd = 1 / lv.rate;
+      t.cd = 1 / rate;
       t.facing = Math.atan2(target.y - t.y, target.x - t.x);
       t.shots++;
       const dmg = lv.dmg * dmgMul;
       if (def.proj === 'bullet') {
         this.emit('shot', { tower: t, target });
         this.damage(target, dmg, def.dmgType);
+        if (this.mods.multi) {
+          let left = this.mods.multi;
+          for (const o of this.enemies) {
+            if (!left) break;
+            if (o === target || !o.alive || Math.hypot(o.x - t.x, o.y - t.y) > range) continue;
+            left--;
+            this.emit('shot', { tower: t, target: o });
+            this.damage(o, dmg, def.dmgType);
+          }
+        }
       } else if (def.proj === 'shell') {
         const flight = 0.9;
         const lead = posAtProgress(target.path, target.d + target.speed * (target.slowT > 0 ? 1 - target.slowAmt : 1) * flight);
@@ -401,6 +466,20 @@ export class Sim {
       }
     }
 
+    // Castle Guard blessing: the keep defends itself.
+    if (this.mods.castle) {
+      this.castleCd -= dt;
+      if (this.castleCd <= 0) {
+        const p = this.paths[0].pts, hq = p[p.length - 1];
+        const tgt = acquireTarget(hq, this.enemies, 'first', 3.6, 'both');
+        if (tgt) {
+          this.castleCd = 0.55;
+          this.emit('castleShot', { target: tgt });
+          this.damage(tgt, 18 * this.mods.castle * Math.pow(this.level.growth, this.wave), 'magic');
+        }
+      }
+    }
+
     // Projectiles
     for (const p of this.projectiles) {
       if (p.done) continue;
@@ -415,7 +494,9 @@ export class Sim {
           for (const e of this.enemies) {
             if (!e.alive || e.fly) continue;
             const dist = Math.hypot(e.x - p.x, e.y - p.y);
-            if (dist <= p.splash) this.damage(e, p.dmg * (1 - 0.5 * dist / p.splash), p.dmgType);
+            if (dist > p.splash) continue;
+            if (this.mods.burn) { e.burnT = 3; e.burnDps = Math.max(e.burnDps || 0, p.dmg * this.mods.burn / 3); }
+            this.damage(e, p.dmg * (1 - 0.5 * dist / p.splash), p.dmgType);
           }
           this.emit('explode', { x: p.x, y: p.y, size: p.splash });
         }
@@ -458,7 +539,8 @@ export class Sim {
         for (const e of this.enemies) {
           if (!e.alive) continue;
           const dist = Math.hypot(e.x - s.x, e.y - s.y);
-          if (dist <= sp.radius) this.damage(e, sp.dmg * this.mods.airDmg * Math.pow(this.level.growth, this.wave) * (1 - 0.4 * dist / sp.radius), 'magic');
+          const R = sp.radius * this.mods.meteorR;
+          if (dist <= R) this.damage(e, sp.dmg * this.mods.airDmg * Math.pow(this.level.growth, this.wave) * (1 - 0.4 * dist / R), 'magic');
         }
         this.emit('bombs', { x: s.x, y: s.y });
       }

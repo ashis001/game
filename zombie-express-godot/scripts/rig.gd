@@ -9,6 +9,14 @@ var crouch := 0.0               ## metres the hips sit lower
 var lean := Vector2.ZERO        ## radians: forward, sideways (right)
 var feet := false               ## follow the ground under each foot
 var root: Node3D                ## the character body
+var plant := false              ## feet that carry weight stay where they were put down
+var still := false              ## standing: both feet stay down and take small steps when the body turns or shifts
+var on_step := Callable()       ## called with the place each time a foot comes down while moving
+var _ft := {"Left": Foot.new(), "Right": Foot.new()}
+class Foot:
+	var down := false; var at := Vector3.ZERO; var yaw := 0.0      # where it was planted, and which way the body faced then
+	var off := Vector3.ZERO; var tw := 0.0      # correction on top of the clip: metres and radians
+	var step := -1.0; var from := Vector3.ZERO; var fy := 0.0; var low := 9.0
 var _b := {}; var _st := 1.0; var _cr := 0.0; var _le := Vector2.ZERO; var _hy := 0.0; var _drop := 0.0; var _gy := {"Left": 0.0, "Right": 0.0}
 var _fl := Vector3.ZERO; var _fv := Vector3.ZERO; var inv := Transform3D(); var up := Vector3.UP; var unit := 1.0
 func _ids(sk: Skeleton3D) -> void:
@@ -47,12 +55,14 @@ func body(sk: Skeleton3D, dt: float) -> void:
 		if feet and root:
 			var wp := sk.global_transform * (c + r); dy = clampf(G.ground_y(sk.get_world_3d(), Vector3(wp.x, root.global_position.y, wp.z)) - root.global_position.y, -0.35, 0.35)
 		_gy[s] = lerpf(_gy[s], dy, 1 - exp(-16.0 * dt)); low = minf(low, _gy[s]); want[s] = c + r + up * _gy[s] * unit; basis_[s] = turn * f.basis; pole[s] = k
+		if plant:
+			var o := _planted(sk, s, sk.global_transform * want[s], (f.origin.dot(up)) / unit, dt); want[s] += inv.basis * o; var tw: float = _ft[s].tw; basis_[s] = Basis(up, tw) * basis_[s]; pole[s] = Basis(up, tw * 0.6) * pole[s]
 	# the hips sink until both feet can reach
 	var need := _cr - low
 	for s in ["Left", "Right"]:
 		var hp := c + turn * (_at(sk, s + "UpLeg") - c); var len_ := (_at(sk, s + "UpLeg").distance_to(_at(sk, s + "Leg")) + _at(sk, s + "Leg").distance_to(_at(sk, s + "Foot"))) * 0.985; var to: Vector3 = want[s] - hp; var h := to.dot(up); var flat := (to - up * h).length()
 		need = maxf(need, (-h - sqrt(maxf(len_ * len_ - flat * flat, 0.0))) / unit)
-	_drop = lerpf(_drop, clampf(need, 0, 0.4), 1 - exp(-14.0 * dt)); hips.origin = c - up * _drop * unit; hips.basis = turn * hips.basis; sk.set_bone_global_pose(_b.Hips, hips)
+	_drop = lerpf(_drop, clampf(need, 0, 0.4 if not plant else maxf(_cr, 0.0) - low + (0.05 if not still else 0.12)), 1 - exp(-14.0 * dt)); hips.origin = c - up * _drop * unit; hips.basis = turn * hips.basis; sk.set_bone_global_pose(_b.Hips, hips)
 	for s in ["Left", "Right"]:
 		_limb(sk, _b[s + "UpLeg"], _b[s + "Leg"], _b[s + "Foot"], want[s], pole[s]); var f := sk.get_bone_global_pose(_b[s + "Foot"]); f.basis = basis_[s]; sk.set_bone_global_pose(_b[s + "Foot"], f)
 	var fwd := (inv.basis * (root.global_basis.z if root else Vector3.BACK)).normalized(); var right := fwd.cross(up).normalized()
@@ -60,6 +70,33 @@ func body(sk: Skeleton3D, dt: float) -> void:
 	var tilt := Basis(up.cross(fwd).normalized(), _le.x * 0.34) * Basis(fwd, _le.y * 0.34)
 	if fl.length() > 0.002: tilt = Basis(up.cross(fl.normalized()).normalized(), clampf(fl.length(), 0, 0.5)) * tilt
 	for n in ["Spine", "Spine1", "Spine2"]: _turn(sk, _b[n], tilt)
+
+const REACH := 0.13; const STEP_T := 0.17
+## Keeps a weight-bearing foot on its spot. Returns the world offset to add to where the clip wants the foot.
+func _planted(sk: Skeleton3D, s: String, w: Vector3, h: float, dt: float) -> Vector3:
+	var ft: Foot = _ft[s]; var other: Foot = _ft["Right" if s == "Left" else "Left"]; var face := sk.global_basis.z; var yaw := atan2(face.x, face.z) + _hy
+	ft.low = minf(ft.low + dt * 0.04, h)
+	if ft.off.length() > 1.2 or ft.at.distance_to(w) > 3.0: ft.down = false; ft.step = -1.0; ft.off = Vector3.ZERO; ft.tw = 0.0      # moved by a cut or a jump
+	if still:
+		if ft.step >= 0:      # a small step to where the foot now belongs
+			ft.step += dt / STEP_T; var k := smoothstep(0.0, 1.0, ft.step); ft.off = G.flat(ft.from - w) * (1 - k) + Vector3.UP * sin(clampf(ft.step, 0, 1) * PI) * 0.085; ft.tw = angle_difference(yaw, ft.fy) * (1 - k)
+			if ft.step >= 1: ft.step = -1.0; ft.at = w; ft.yaw = yaw; ft.down = true
+			return ft.off
+		if not ft.down: ft.down = true; ft.at = w + ft.off; ft.yaw = yaw + ft.tw
+		if G.flat(ft.at - w).length() > 0.34: ft.at = w + G.flat(ft.at - w).normalized() * 0.34      # coming to a halt: the last stride closes up under the body
+		ft.off = G.flat(ft.at - w); ft.tw = angle_difference(yaw, ft.yaw)
+		var wrong := maxf(ft.off.length() / 0.13, absf(ft.tw) / 0.5); var o_wrong := maxf(other.off.length() / 0.13, absf(other.tw) / 0.5)
+		if wrong > 1.0 and other.step < 0 and (wrong >= o_wrong or other.step >= 0): ft.step = 0.0; ft.from = ft.at; ft.fy = ft.yaw
+		return ft.off
+	ft.step = -1.0; var touch := h < ft.low + (0.035 if ft.down else 0.022)
+	if touch and not ft.down: ft.down = true; ft.off *= 0.4; ft.at = w + ft.off; ft.yaw = yaw + ft.tw; if on_step.is_valid(): on_step.call(w)
+	elif not touch: ft.down = false
+	if ft.down:
+		var o := G.flat(ft.at - w)
+		if o.length() > REACH: o = o.normalized() * REACH; ft.at = w + o      # the leg can reach no further
+		ft.off = o; ft.tw = clampf(angle_difference(yaw, ft.yaw), -0.3, 0.3)
+	else: var d := exp(-13.0 * dt); ft.off *= d; ft.tw *= d
+	return ft.off
 
 # ---------------------------------------------------------------- limp fall: joints as points joined by fixed-length links
 const JOINTS := ["Hips", "LeftUpLeg", "RightUpLeg", "LeftLeg", "RightLeg", "LeftFoot", "RightFoot", "Neck", "Head", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand"]

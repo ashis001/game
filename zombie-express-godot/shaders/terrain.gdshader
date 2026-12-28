@@ -1,14 +1,20 @@
 // Four-layer ground painted by station_splat (grass, dirt, ballast, concrete) with macro variation and damp patches.
 shader_type spatial;
+// Phones use the plain mipmap filter: cheaper, and some drivers only allow 16 sampler slots.
+#if CURRENT_RENDERER == RENDERER_MOBILE
+#define TEX_FILTER filter_linear_mipmap
+#else
+#define TEX_FILTER filter_linear_mipmap_anisotropic
+#endif
 uniform sampler2D splat : filter_linear, repeat_disable;
-uniform sampler2D alb0 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D alb1 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D alb2 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D alb3 : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D nrm0 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D nrm1 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D nrm2 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D nrm3 : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D alb0 : source_color, TEX_FILTER, repeat_enable;
+uniform sampler2D alb1 : source_color, TEX_FILTER, repeat_enable;
+uniform sampler2D alb2 : source_color, TEX_FILTER, repeat_enable;
+uniform sampler2D alb3 : source_color, TEX_FILTER, repeat_enable;
+uniform sampler2D nrm0 : hint_normal, TEX_FILTER, repeat_enable;
+uniform sampler2D nrm1 : hint_normal, TEX_FILTER, repeat_enable;
+uniform sampler2D nrm2 : hint_normal, TEX_FILTER, repeat_enable;
+uniform sampler2D nrm3 : hint_normal, TEX_FILTER, repeat_enable;
 uniform vec3 tint0; uniform vec3 tint1; uniform vec3 tint2; uniform vec3 tint3;
 uniform vec4 tiles; uniform vec4 rect;
 uniform sampler2D hmap : filter_linear, repeat_disable; uniform bool hilly = false;

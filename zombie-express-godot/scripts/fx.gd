@@ -2,7 +2,7 @@ class_name Fx extends Node3D
 ## Pooled effects. Short bursts go through a few shared particle systems (emit_particle), so a big fight costs no new nodes.
 static var I: Fx
 static var air := Color(0.5, 0.5, 0.45)      ## linear colour of lit smoke for the current time of day
-var sparks: GPUParticles3D; var gore: GPUParticles3D; var puff: GPUParticles3D; var glow: GPUParticles3D; var fireb: GPUParticles3D; var shells: GPUParticles3D; var chunks: GPUParticles3D; var vapour: GPUParticles3D
+var sparks: GPUParticles3D; var gore: GPUParticles3D; var puff: GPUParticles3D; var glow: GPUParticles3D; var fireb: GPUParticles3D; var embers: GPUParticles3D; var shells: GPUParticles3D; var chunks: GPUParticles3D; var vapour: GPUParticles3D
 var _tracers: Array[MeshInstance3D] = []; var _tr_t: PackedFloat32Array = []; var _tr_i := 0
 var _flashes: Array[MeshInstance3D] = []; var _fl_i := 0; var _lights: Array[OmniLight3D] = []; var _li := 0
 var _decals: Array[MeshInstance3D] = []; var _de := 0
@@ -36,10 +36,12 @@ func _ready() -> void:
 	I = self
 	var soft := dot_tex(2.2); var smoke: Texture2D = load("res://fx/smoke_soft.png")
 	sparks = _burst(500, 0.6, soft, true, 0.022, 13.0, [[0.0, Color(3, 2.2, 1.1, 1)], [1.0, Color(2, 0.5, 0.1, 0)]], [[0, 1], [1, 0.4]])
-	gore = _burst(420, 0.55, load("res://fx/blood.png"), false, 0.62, 5.5, [[0.0, Color(1, 1, 1, 1)], [0.6, Color(1, 1, 1, 0.8)], [1.0, Color(1, 1, 1, 0)]], [[0, 0.6], [1, 1.6]])
+	gore = _burst(420, 0.55, load("res://fx/blood.png"), false, 0.46, 7.5, [[0.0, Color(1, 1, 1, 1)], [0.6, Color(1, 1, 1, 0.8)], [1.0, Color(1, 1, 1, 0)]], [[0, 0.6], [1, 1.6]])
 	puff = _burst(260, 1.5, smoke, false, 0.8, -0.5, [[0.0, Color(1, 1, 1, 0.0)], [0.08, Color(1, 1, 1, 0.6)], [1.0, Color(1, 1, 1, 0)]], [[0, 0.5], [1, 2.6]])
 	glow = _burst(80, 0.3, soft, true, 1.0, 0.0, [[0.0, Color(1, 1, 1, 1)], [1.0, Color(1, 1, 1, 0)]], [[0, 0.6], [1, 1.4]])
-	fireb = _burst(160, 0.75, smoke, true, 1.9, -1.5, [[0.0, Color(3.6, 2.0, 0.7, 1)], [0.35, Color(3, 0.9, 0.15, 0.9)], [1.0, Color(0.3, 0.05, 0.02, 0)]], [[0, 0.5], [0.3, 1.7], [1, 2.4]])
+	fireb = _burst(140, 1.7, null, false, 1.0, -1.1, [[0.0, Color.WHITE], [1.0, Color.WHITE]], [[0, 0.45], [0.10, 1.25], [0.4, 1.75], [1, 2.5]]); fireb.process_material.set_shader_parameter("damp", 3.4)
+	var fbm := ShaderMaterial.new(); fbm.shader = preload("res://shaders/fireball.gdshader"); fbm.set_shader_parameter("noise", load("res://fx/noise.png")); fireb.draw_pass_1.material = fbm
+	embers = _burst(260, 2.2, soft, true, 0.05, 3.2, [[0.0, Color(7, 3.4, 1.0, 1)], [0.5, Color(5, 1.2, 0.2, 1)], [1.0, Color(2, 0.2, 0.02, 0)]], [[0, 1], [1, 0.5]])
 	var sm := BoxMesh.new(); sm.material = Mats.card(null, Color.WHITE, true, false); sparks.draw_pass_1 = sm; sparks.process_material.set_shader_parameter("streak", true)
 	var gm: StandardMaterial3D = gore.draw_pass_1.material; gm.particles_anim_h_frames = 2; gm.particles_anim_v_frames = 2; gm.particles_anim_loop = false
 	chunks = _burst(220, 1.5, null, false, 0.075, 13.0, [[0.0, Color.WHITE], [0.85, Color.WHITE], [1.0, Color.WHITE]], [[0, 1], [0.85, 1], [1, 0]]); var cb := BoxMesh.new(); cb.size = Vector3(1, 0.5, 0.75); var cmt := StandardMaterial3D.new(); cmt.vertex_color_use_as_albedo = true; cmt.vertex_color_is_srgb = false; cmt.roughness = 0.85; cb.material = cmt; chunks.draw_pass_1 = cb; chunks.process_material.set_shader_parameter("tumble", true)
@@ -83,7 +85,7 @@ static func _emit(p: GPUParticles3D, n: int, pos: Vector3, dir: Vector3, spread:
 static func spark(pos: Vector3, n: Vector3, count := 6) -> void: _emit(I.sparks, count * 2, pos, n * 5.0 + Vector3.UP * 2.0, 3.2, Color.WHITE, 0.02); I.glow.emit_particle(Transform3D(Basis().scaled(Vector3.ONE * 0.5), pos), Vector3.ZERO, Color(3, 1.8, 0.7), Color(), FL | GPUParticles3D.EMIT_FLAG_ROTATION_SCALE)
 static func chunk(pos: Vector3, n: Vector3, count: int, c: Color) -> void: _emit(I.chunks, count, pos, n * 2.4 + Vector3.UP * 2.6, 1.7, c)
 static func steam(pos: Vector3, dir: Vector3, count := 12) -> void:
-	for i in count: I.vapour.emit_particle(Transform3D(Basis(), pos + _rnd(0.12)), dir * randf_range(1.5, 7.0) + _rnd(0.7), Color(air.r * 1.15, air.g * 1.15, air.b * 1.15, 0.85), Color(), FL)
+	for i in count: I.vapour.emit_particle(Transform3D(Basis(), pos + _rnd(0.12)), dir * randf_range(1.5, 7.0) + _rnd(0.7), Color(air.r * 1.15, air.g * 1.15, air.b * 1.15, 0.5), Color(), FL)
 static func blood(pos: Vector3, dir: Vector3, count := 6, c := Color(0.20, 0.010, 0.006)) -> void:
 	var d := G.flat(dir).normalized(); _emit(I.gore, maxi(2, count / 2), pos, d * 2.6 + Vector3.UP * 0.9, 0.9, c); _emit(I.chunks, count / 3, pos, d * 3.4 + Vector3.UP * 2.2, 1.4, Color(c.r * 0.7, c.g * 0.7, c.b * 0.7))
 	if count > 7 and randf() < 0.7: decal(pos + d * randf_range(0.6, 1.6) + _rnd(0.3), randf_range(0.5, 1.0), Color(c.r * 0.4, c.g * 0.4, c.b * 0.4, 0.9))
@@ -125,17 +127,23 @@ static func telegraph(pos: Vector3, radius: float, time: float, c: Color) -> voi
 	var t := r.create_tween(); t.tween_property(r, "scale", Vector3(radius * 2.2, 1, radius * 2.2), time); t.parallel().tween_property(r.material_override, "albedo_color:a", c.a, time); t.tween_callback(r.hide)
 
 static func explosion(pos: Vector3, radius: float, c := Color.WHITE) -> void:
-	_emit(I.fireb, 34, pos, Vector3.UP * 1.8, radius * 1.1, c, radius * 0.22)
-	_emit(I.sparks, 40, pos, Vector3.UP * 4, 8.0, Color.WHITE, 0.3)
-	_emit(I.puff, 14, pos, Vector3.UP * 1.2, radius * 0.8, Color(air.r * 0.2, air.g * 0.2, air.b * 0.2, 1.0), radius * 0.3)
-	flare(pos, Color(5, 2.6, 0.9), radius * 2.4); light(pos + Vector3.UP, Color(1, 0.6, 0.25), 16.0, 0.4, radius * 5)
+	# a hard white pop, a burning ball that rolls into black smoke, dust thrown out along the ground, and embers drifting down after
+	var fl := FL | GPUParticles3D.EMIT_FLAG_ROTATION_SCALE; I.fireb.draw_pass_1.material.set_shader_parameter("smoke_c", Vector3(air.r, air.g, air.b) * 0.16)
+	for i in 15:
+		var v := _rnd(1.0).normalized(); v.y = absf(v.y) * 1.1; var s := radius * randf_range(0.32, 0.54)
+		I.fireb.emit_particle(Transform3D(Basis().scaled(Vector3.ONE * s), pos + v * radius * 0.16), v * radius * randf_range(0.8, 2.0), Color(1, 1, 1, 1), Color(), fl)
+	for i in 6: I.fireb.emit_particle(Transform3D(Basis().scaled(Vector3.ONE * radius * 0.4), pos + Vector3.UP * 0.4), Vector3.UP * radius * randf_range(1.2, 2.4) + _rnd(0.5), Color(1, 1, 1, 0.85), Color(), fl)
+	for i in 16:
+		var a := TAU * i / 16.0 + randf() * 0.3; var o := Vector3(cos(a), 0.06, sin(a)); I.puff.emit_particle(Transform3D(Basis(), pos + o * radius * 0.25), o * radius * randf_range(2.0, 3.0), Color(air.r * 0.8, air.g * 0.7, air.b * 0.58, 0.8), Color(), FL)
+	_emit(I.sparks, 46, pos, Vector3.UP * 4, 9.0, Color.WHITE, 0.3); _emit(I.embers, 34, pos, Vector3.UP * 5.0, radius * 1.1, Color.WHITE, 0.4)
+	if Save.d.set.flash: flare(pos, Color(5, 3.2, 1.6), radius * 1.6); light(pos + Vector3.UP, Color(1, 0.62, 0.28), 22.0, 0.55, radius * 5)
 	chunk(pos, Vector3.UP * 2.0, 26, Color(0.05, 0.04, 0.03)); decal(pos, radius * 1.5, Color(0.02, 0.018, 0.015, 0.85))
 	var r := I._rings[I._ri]; I._ri = (I._ri + 1) % I._rings.size(); var m := r.material_override as StandardMaterial3D; var old := m.albedo_texture; m.albedo_texture = load("res://fx/shock.png"); m.albedo_color = Color(1, 0.8, 0.55, 0.8); r.visible = true; r.global_position = Vector3(pos.x, 0.35, pos.z); r.scale = Vector3(0.6, 1, 0.6)
 	var t := r.create_tween(); t.tween_property(r, "scale", Vector3(radius * 4.4, 1, radius * 4.4), 0.38).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD); t.parallel().tween_property(m, "albedo_color:a", 0.0, 0.38); t.tween_callback(func(): r.hide(); m.albedo_texture = old)
 
 ## Run every system once out of sight, so the first explosion neither stutters nor goes missing.
 static func warm() -> void:
-	for p in [I.sparks, I.gore, I.puff, I.glow, I.fireb, I.shells, I.chunks, I.vapour]: _emit(p, 3, G.cam.focus + Vector3.DOWN * 3, Vector3.ZERO, 0.0, Color.WHITE)
+	for p in [I.embers, I.sparks, I.gore, I.puff, I.glow, I.fireb, I.shells, I.chunks, I.vapour]: _emit(p, 3, G.cam.focus + Vector3.DOWN * 3, Vector3.ZERO, 0.0, Color.WHITE)
 
 func _process(dt: float) -> void:
 	for i in _tracers.size():

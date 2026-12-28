@@ -15,7 +15,15 @@ func _ready() -> void:
 	elif mode == "end": end_()
 	elif mode == "jobs": jobs()
 	elif mode == "rules": rules()
+	elif mode == "gen": gen()
+	elif mode == "resume": resume_()
+	elif mode == "move": move_()
+	elif mode == "endless": endless_()
 	elif mode == "crawl": crawl_()
+	elif mode == "kit": kit()
+	elif mode == "pages": pages()
+	elif mode == "boom": boom()
+	elif mode == "store": store_()
 	elif mode == "play" or mode == "rookie":
 		_rookie = mode == "rookie"; Inp.bot = true; Inp.mouse_aim = false; Save.d = Save.fresh(); Save.d.res.ammo = 400; for k in idx: Save.d.completed.append(Defs.M[k].id)
 		Save.advance(); mode = "wait"
@@ -52,6 +60,8 @@ func _process(dt: float) -> void:
 	if mode != "play": return
 	t += dt; log_t += dt; shot_t += dt; frames += 1; acc += dt; if t > 12: worst = maxf(worst, Performance.get_monitor(Performance.TIME_PROCESS))
 	var m := G.mission; var p := G.player
+	if G.main.state == G.main.RESULT and Run.on: _next(); return
+	if OS.has_environment("DBG") and Engine.get_physics_frames() % 600 == 0 and G.player: print("DBG at ", G.player.global_position, " vel ", G.player.velocity, " mv ", Inp.t_move, " use ", Inp.t_use, " pt ", G.player.point.label if G.player.point and "label" in G.player.point else G.player.point, " hold ", G.player.hold, " way ", G.mission.waypoint, " all ", Point.all.filter(func(q): return G.flat_dist(q.global_position, G.player.global_position) < 2.5).map(func(q): return [q.text if "text" in q else "", q.icon, q.radius, snappedf(G.flat_dist(q.global_position, G.player.global_position), 0.01), q.ok()]), " cans ", G.mission.cans.filter(func(c): return is_instance_valid(c)).map(func(c): return c.global_position), " gaps ", Point.all.filter(func(q): return q.has_meta("gap")).map(func(q): return [q.global_position, q.ok()]))
 	if G.main.state == G.main.RESULT: print("CARS ", G.train.cars.map(func(c): return roundi(c.hp / c.max_hp * 100)) if "hp" in G.train.cars[0] else ""); print("RESULT phase=%d won=%s t=%.0f kills=%d train=%d%% waves=%d" % [m.phase, m.phase == Mission.P.DONE, t, m.kills, 100 * G.train.hp() / G.train.max_hp(), m.waves_cleared]); mode = ""; await wait(2.2); await snap("result%d" % idx); get_tree().quit(); return
 	if m.phase != last: last = m.phase; print("PHASE %d at %.0f" % [last, t])
 	if log_t > 15: log_t = 0; print("t=%.0f fps=%d hp=%d pos=%s fuel=%d carry=%d wave=%d alive=%d left=%d press=%.2f train=%d%% ammo=%d lv=%d ph=%s stress=%.2f/%.2f low=%d rank=%.2f peaks=%d grabs=%d heads=%d pw=%s bars=%d kits=%d | %s" % [t, roundi(frames / acc), p.hp, p.global_position.snapped(Vector3.ONE * 0.1), G.train.fuel, m.carried, G.director.wave, Zombie.all.size(), G.director.horde_left(), G.train.pressure, 100 * G.train.hp() / G.train.max_hp(), Save.d.res.ammo, Save.d.level, Director.Ph.keys()[G.director.ph], G.director.stress, _top, _low, G.director.rank, G.director.peaks, _grabs, m.heads, m.powers.keys(), Barricade.all.filter(func(b): return b.up()).size(), Save.d.medkits, m.objective]); frames = 0; acc = 0; _top = 0; _low = 999
@@ -163,7 +173,7 @@ func ui() -> void:
 	await tap(KEY_2); ok(G.player.w == 1, "2 = shotgun"); await tap(KEY_Q); ok(G.player.w == 2, "Q = next gun"); await tap(KEY_1); var p0: Vector3 = G.player.global_position; var e := InputEventKey.new(); e.physical_keycode = KEY_S; e.pressed = true; Input.parse_input_event(e); await wait(0.8); e = e.duplicate(); e.pressed = false; Input.parse_input_event(e); ok(G.player.global_position.distance_to(p0) > 1.5, "S walks")
 	var mb := InputEventMouseButton.new(); mb.button_index = MOUSE_BUTTON_LEFT; mb.pressed = true; mb.position = Vector2(900, 400); var am: int = G.player.mags[0]; Input.parse_input_event(mb); await wait(0.5); mb = mb.duplicate(); mb.pressed = false; Input.parse_input_event(mb); ok(G.player.mags[0] < am, "mouse fires"); await tap(KEY_R); await wait(0.2); await wait(2.8); ok(G.player.mags[0] == G.player.mag(0), "R reloads")
 	var j := InputEventJoypadButton.new(); j.button_index = JOY_BUTTON_Y; j.pressed = true; Input.parse_input_event(j); await wait(0.2); j = j.duplicate(); j.pressed = false; Input.parse_input_event(j); ok(G.player.w == 1 and not Inp.mouse_aim, "pad Y switches gun"); await tap(KEY_1)
-	var T: Control = G.hud.find_children("*", "Touch", true, false)[0]; p0 = G.player.global_position; am = G.player.mags[0]; touch_(0, Vector2(300, T.size.y - 250), true); await wait(0.1); ok(Inp.touch, "touch detected"); var dr := InputEventScreenDrag.new(); dr.index = 0; dr.position = get_viewport().get_screen_transform() * Vector2(300, T.size.y - 155); Input.parse_input_event(dr); touch_(1, T.fire_c() + Vector2(60, -40), true); await wait(0.8); await snap("u_touch"); ok(G.player.global_position.distance_to(p0) > 1.2, "touch stick walks"); ok(G.player.mags[0] < am, "touch stick fires"); touch_(0, Vector2(300, 700), false); touch_(1, T.fire_c(), false); await wait(0.2); ok(Inp.t_move == Vector2.ZERO and not Inp.t_fire, "sticks release")
+	var T: Control = G.hud.find_children("*", "Touch", true, false)[0]; p0 = G.player.global_position; am = G.player.mags[0]; touch_(0, Vector2(300, T.size.y - 250), true); await wait(0.1); ok(Inp.touch, "touch detected"); var dr := InputEventScreenDrag.new(); dr.index = 0; dr.position = G.hud.touch_pos(Vector2(300, T.size.y - 155)); Input.parse_input_event(dr); touch_(1, T.fire_c() + Vector2(60, -40), true); await wait(0.8); await snap("u_touch"); ok(G.player.global_position.distance_to(p0) > 1.2, "touch stick walks"); ok(G.player.mags[0] < am, "touch stick fires"); touch_(0, Vector2(300, 700), false); touch_(1, T.fire_c(), false); await wait(0.2); ok(Inp.t_move == Vector2.ZERO and not Inp.t_fire, "sticks release")
 	await tap(KEY_C); ok(G.player.sneak, "C crouches"); await snap("u_sneak"); await tap(KEY_C); ok(not G.player.sneak, "C stands up")
 	touch_(3, T.at(T.B[5]), true); touch_(3, T.at(T.B[5]), false); await wait(0.15); ok(G.player.sneak, "touch crouch button")
 	touch_(2, T.at(T.B[4]), true); touch_(2, T.at(T.B[4]), false); await wait(0.3); ok(M.state == M.PAUSED, "touch pause"); ok(await press("RESTART"), "restart"); await wait(0.3); ok(M.state == M.PLAYING and not get_tree().paused, "restarted"); M.pause(); await wait(0.2); ok(await press("ABANDON"), "abandon"); await wait(1.0); ok(M.state == M.MENU, "back on title"); print("BAD ", bad); get_tree().quit(bad)
@@ -254,3 +264,142 @@ func crawl_() -> void:
 		z.die(Vector3.BACK, false); await wait(0.8); await cell(z.global_position + Vector3.DOWN * 0.6, Vector3(-2.2, 1.4, 1.7)); await clear_()
 	sheet_("crawl"); var b: Barricade = Barricade.all[1]; Save.d.res.wood = 8; b.build(); p.global_position = G.station.snap(b._pt.global_position); G.hud.visible = true; G.cam.release(0.01); for k in 4: put("walker", b.global_position + b.global_basis * Vector3(-4.0, 0, k * 0.7 - 1), b.global_basis * Vector3(1, 0, 0), true)
 	await wait(1.0); p.hide_(true); await wait(4.0); await snap("r_tear"); get_tree().quit()
+
+## Plays the endless line on and on, taking the first upgrade offered, until the run ends.
+var _busy := false; var _t0 := 0.0
+func endless_() -> void:
+	Inp.bot = true; Inp.mouse_aim = false; Save.d = Save.fresh(); _rookie = OS.has_environment("ROOKIE"); mode = "wait"; await wait(0.5); Run.start()
+	if idx > 0: Run.seed_ = idx
+	Run.stop = int(OS.get_environment("STOP")); await G.main.endless(); _log_stop(); mode = "play"
+func _log_stop() -> void:
+	var d := Run.def; _t0 = t; print("MEM %.0f MB  objects %d  nodes %d  orphans %d" % [Performance.get_monitor(Performance.MEMORY_STATIC) / 1e6, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)]); print("STOP %d %s goal=%s night=%s boss=%s diff=%.2f mods=%s hp=%s kits=%d" % [Run.stop + 1, d.level, d.goal, d.night, d.boss, d.diff, d.mods, Run.cars.map(func(c): return roundi(c * 100)), Run.dressed.size()])
+func _next() -> void:
+	if _busy: return
+	_busy = true; var m := G.mission; var won: bool = m.phase == Mission.P.DONE
+	print("ENDED stop=%d won=%s t=%.0f kills=%d heads=%d train=%d%% score=%d rank=%.2f" % [Run.stop, won, t - _t0, m.kills, m.heads, 100 * G.train.hp() / G.train.max_hp(), Run.score, G.director.rank])
+	if not won: print("RUN OVER at stop %d score %d kills %d perks %s best %s" % [Run.stop, Run.score, Run.kills, Run.perks, Save.d.best]); get_tree().quit(); return
+	var o := Run.offer(); print("PERK ", o[0], " of ", o); Run.take(o[0]); mode = "wait"; await G.main.endless(); t = 21; last = -1; _log_stop(); mode = "play"; _busy = false
+## Builds many stops and checks each one can actually be played: three jobs in reach, packs, cover and barricade spots.
+func gen() -> void:
+	Inp.bot = true; Save.d = Save.fresh(); mode = "wait"; await wait(0.3); Run.start(); Run.seed_ = 4242
+	var wrong := 0; var pics := DisplayServer.get_name() != "headless"; var from := idx
+	for i in (6 if pics else 10):
+		Run.stop = from + i; var d := Run.make(); await G.main.play(d, -1); var m := G.mission; m._control(); await get_tree().physics_frame; await get_tree().physics_frame; var far := 0; var me := G.station.snap(G.player.global_position)
+		for c in m.cans:
+			var q := NavigationServer3D.map_get_path(G.station.get_world_3d().navigation_map, me, G.station.snap(c.global_position), true)
+			if q.is_empty() or G.flat_dist(q[-1], c.global_position) > 3.0: far += 1
+		var near := INF
+		for z in Zombie.all: near = minf(near, G.flat_dist(z.global_position, Run.step()))
+		var tr := INF
+		for c in m.cans: tr = minf(tr, Run._track_d(c.global_position))
+		if d.goal != "logs": near = minf(near, 99.0 if tr > 5.5 else -tr)
+		for q in Run.dressed: if Run._track_d(q.global_position) < 5.0: near = -99.0
+		var ok_: bool = near > 11.0 and m.cans.size() == 3 and far == 0 and Zombie.all.size() >= 4 and Run.dressed.size() >= 4 and Barricade.all.size() >= 2
+		wrong += int(not ok_); print("%s near=%.0f stop %d %s %s jobs=%d unreachable=%d zombies=%d kits=%d bars=%d crates=%d night=%s diff=%.2f mods=%s" % ["OK  " if ok_ else "BAD ", near, Run.stop + 1, d.level, d.goal, m.cans.size(), far, Zombie.all.size(), Run.dressed.size(), Barricade.all.size(), Point.all.filter(func(p): return p.icon == "wooden-crate").size(), d.night, d.diff, d.mods])
+		if pics: G.director.ambient = false; G.main.clean = true; G.cam.shot(Vector3(-46, 38, 0), Vector3(-2, 0, 0), 62); G.cam.cut(); await wait(0.5); await snap("g%02d" % i); G.main.clean = false; G.cam.release(0.01)
+	print("GEN BAD ", wrong); get_tree().quit(wrong)
+
+## Measures how the survivor moves: how far planted feet slide, how evenly the body travels on screen, and pictures of each move.
+var _f := {}; var _rows: Array = []; var _rec := false
+func _track(p: Player) -> void:
+	if not _rec: return
+	var now := Time.get_ticks_usec() / 1e6; var sk := p._bones; var row := {"t": now, "c": sk.global_transform * sk.get_bone_global_pose(sk.find_bone("mixamorig_Hips")).origin, "yaw": p.model.global_rotation.y}
+	for s in ["Left", "Right"]: row[s] = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("mixamorig_" + s + "Foot")).origin
+	_rows.append(row)
+func _report(name_: String) -> void:
+	var slide := 0.0; var n := 0; var jit := 0.0; var jn := 0; var ys := {"Left": INF, "Right": INF}; var spd := 0.0
+	for r in _rows: for s in ys: ys[s] = minf(ys[s], r[s].y)
+	for i in range(1, _rows.size()):
+		var a: Dictionary = _rows[i - 1]; var b: Dictionary = _rows[i]; var dt: float = b.t - a.t
+		if dt < 0.002 or dt > 0.05: continue
+		var v: float = G.flat_dist(a.c, b.c) / dt; spd += v
+		if i > 1: var z: Dictionary = _rows[i - 2]; var v0: float = G.flat_dist(z.c, a.c) / maxf(a.t - z.t, 0.002); jit += absf(v - v0); jn += 1
+		for s in ys: if a[s].y < ys[s] + 0.035 and b[s].y < ys[s] + 0.035: slide += G.flat_dist(a[s], b[s]) / dt; n += 1
+	var top := 0.0; var worst := ""
+	for i in range(1, _rows.size()):
+		for q in ys:
+			var dd := (_rows[i][q] as Vector3).distance_to(_rows[i - 1][q]); var vv: float = dd / maxf(_rows[i].t - _rows[i - 1].t, 0.004)
+			if vv > top: top = vv; worst = "%s frame %d dt %.3f moved %.2f" % [q, i, _rows[i].t - _rows[i - 1].t, dd]
+	print("   fastest foot %.1f m/s (%s)" % [top, worst]); print("MOVE %-10s body %.2f m/s  planted foot slides %.2f m/s  frame-to-frame speed jitter %.2f m/s  frames %d" % [name_, spd / maxi(jn, 1), slide / maxi(n, 1), jit / maxi(jn, 1), _rows.size()]); _rows.clear()
+func move_() -> void:
+	var p := await stage_(); p._bones.skeleton_updated.connect(_track.bind(p)); var set_: Array = [["idle", Vector2.ZERO, Vector2.ZERO, false], ["walk", Vector2(0, 0.4), Vector2.ZERO, false], ["run", Vector2(0, 1), Vector2.ZERO, false], ["sprint", Vector2(0, 1), Vector2.ZERO, true], ["aim_fwd", Vector2(0, 1), Vector2(0, 1), false], ["aim_back", Vector2(0, -1), Vector2(0, 1), false], ["aim_left", Vector2(-1, 0), Vector2(0, 1), false], ["aim_diag", Vector2(0.7, -0.7), Vector2(0, 1), false]]
+	for m in set_:
+		Inp.clear(); p.global_position = Vector3(-9.5, 0, 4); p.velocity = Vector3.ZERO; await wait(0.5); Inp.t_move = m[1]; Inp.t_aim = m[2]; Inp.t_sprint = m[3]; await wait(0.6); _rec = true; await wait(1.1); _rec = false; _report(m[0])
+	for m in set_:
+		Inp.clear(); p.global_position = Vector3(-9.5, 0, 4); p.velocity = Vector3.ZERO; await wait(0.5); Inp.t_move = m[1]; Inp.t_aim = m[2]; Inp.t_sprint = m[3]; await wait(0.5)
+		for i in 8: await cell(p.global_position, G.cam.flat_forward() * 0.6 + G.cam.flat_forward().cross(Vector3.UP) * 3.2 + Vector3.UP * 0.4); await wait(0.03)
+	sheet_("mv_cycle", 8)
+	for m in [["turn", Vector2(0, 1), Vector2(0, -1)], ["stop", Vector2(0, 1), Vector2.ZERO], ["start", Vector2.ZERO, Vector2(0, 1)], ["spin", Vector2.ZERO, Vector2.ZERO]]:
+		Inp.clear(); p.global_position = Vector3(-9.5, 0, 4); p.velocity = Vector3.ZERO; Inp.t_aim = Vector2(0, 1) if m[0] == "spin" else Vector2.ZERO; await wait(0.4); Inp.t_move = m[1]; await wait(0.7); Inp.t_move = m[2]; if m[0] == "spin": Inp.t_aim = Vector2(1, 0)
+		_rec = true
+		for i in 8: await cell(p.global_position, G.cam.flat_forward() * 0.6 + G.cam.flat_forward().cross(Vector3.UP) * 3.2 + Vector3.UP * 0.4); await wait(0.02)
+		_rec = false; _report(m[0])
+	sheet_("mv_change", 8)
+	for side in [1.0, -1.0]:
+		Inp.clear(); p.global_position = Vector3(-9.5, 0, 4); await wait(0.4); Inp.t_move = Vector2(0, 1); await wait(0.7); Inp.t_move = Vector2.ZERO
+		for i in 8: await cell(p.global_position + Vector3.DOWN * 0.65, G.cam.flat_forward().cross(Vector3.UP) * 2.2 * side + G.cam.flat_forward() * 0.5 + Vector3.DOWN * 0.45, 30); await wait(0.01)
+	sheet_("mv_feet", 8); get_tree().quit()
+
+## Saving a run between stops, closing the game and picking it up again.
+func resume_() -> void:
+	Inp.bot = true; Save.d = Save.fresh(); mode = "wait"; await wait(0.3); await G.main.endless(true); G.mission._control(); var first: Dictionary = Run.def.duplicate(); Save.d = Save._read(Save.PATH, {}); G.main.pause(); await wait(0.2); await snap("e_pause")
+	Run.on = false; await G.main.to_menu(); ok(Run.saved(), "a run is saved as soon as it starts"); G.main.menu.endless_intro(); await wait(0.3); await snap("e_intro"); await G.main.carry_on(); await wait(0.2); ok(Run.on and Run.stop == 0 and Run.def.title == first.title and Run.def.goal == first.goal and Run.def.level == first.level, "it resumes at the same stop: %s" % Run.def.title)
+	G.mission._control(); G.mission.kills = 40; G.train.cars[2].hp = G.train.cars[2].max_hp * 0.4; G.mission._done(); await wait(0.6); ok(G.main.state == G.main.RESULT and Run.stop == 1, "clearing a stop moves the run on"); await snap("e_between"); ok(absf(Run.cars[2] - 0.7) < 0.02, "damage carries over, part repaired (%.2f)" % Run.cars[2])
+	var sc := Run.score; Save.store(); Save.d = Save._read(Save.PATH, {}); Run.on = false; await G.main.to_menu(); await G.main.carry_on(); await wait(0.3); ok(Run.stop == 1 and Run.score == sc and G.main.state == G.main.RESULT, "closing before choosing keeps the choice"); Run.take("plate"); await G.main.endless(); ok(Run.n("plate") == 1 and absf(G.train.cars[2].hp / G.train.cars[2].max_hp - 0.7) < 0.02, "upgrade and damage are in the next stop")
+	var am: int = Save.d.res.ammo; var bm: int = Save.d.bombs
+	for q in 3: Run.on = false; Run.restore(); Run.keep(false)
+	ok(int(Save.d.res.ammo) == am and int(Save.d.bombs) == bm, "reopening a run gives nothing extra (ammo %d, bombs %d)" % [am, bm])
+	G.mission._control(); G.player.hurt(99999, Vector3.BACK, 1); await wait(2.4); await snap("e_over"); ok(not Run.saved() and int(Save.d.best.score) == sc, "a lost run is over and its score is kept")
+	Run.dressed.clear(); var kit := Node3D.new(); G.station.add_child(kit); Run.dressed.append(kit); G.station.id = Defs.M[0].level; await G.main.begin(0); ok(not is_instance_valid(kit), "cover from a run is gone even in the same place"); print("   on ", Run.on, " plate ", Run.n("plate"), " kit left ", Run.dressed.filter(func(q): return is_instance_valid(q) and q.is_inside_tree()).map(func(q): return [q.name, q.is_queued_for_deletion()])); ok(not Run.on and Run.n("plate") == 0 and Run.dressed.filter(func(q): return is_instance_valid(q) and q.is_inside_tree()).is_empty() , "the campaign is untouched by the run"); print("BAD ", bad); get_tree().quit()
+
+## Guns, pipe bombs, medals, keys and the daily run: one check each.
+func kit() -> void:
+	var p := await stage_(); G.hud.visible = true; var b := G.station.snap(Vector3(-11, 0, 4)); p.global_position = b; Save.d.stat = {}; Save.d.feats = []; Coach.reset()
+	for d in Defs.W:
+		Save.d.loadout[d.slot] = d.id; Save.d.guns = Defs.W.map(func(g): return g.id); await clear_()
+		for g in p._guns: g.queue_free()
+		p._guns.clear(); for i in 3: p._guns.append(Player.gun(Save.d.loadout[i], p))
+		p.switch(d.slot); p.mags[d.slot] = p.mag(d.slot); p._show() if p.has_method("_show") else null; await wait(0.8); var m0: int = p.mags[d.slot]; Inp.t_aim = Vector2(0, 1); Inp.t_fire = true; await wait(0.5); await cell(p.global_position, p.global_basis * Vector3(2.4, 0.35, 1.8)); await wait(0.1); Inp.clear(); ok(p.mags[d.slot] < m0 and p.def().id == d.id, "%s fires (%d of %d left)" % [d.name, p.mags[d.slot], m0]); await cell(p.global_position, p.global_basis * Vector3(-2.4, 0.35, 1.8)); G.cam.release(0.01)
+	sheet_("k_guns", 7); await clear_()
+	Save.d.loadout[0] = "rifle"; p.switch(0); p.mags[0] = 8; p.global_position = b; p.aim = Vector3(0, 0, -1); await wait(0.6); var zs := []; for i in 5: var z := put("walker", b + Vector3(0, 0, -4 - i * 1.2), Vector3(0, 0, -1)); z.set_physics_process(false); z.hp = 1000; z.max_hp = 1000; z.global_position = b + Vector3(0, 0, -4 - i * 1.2); zs.append(z)
+	p._bullet(Vector3(0, 0, -1), p.def(), p.global_position + Vector3.UP * 1.4); ok(zs.filter(func(z): return z.hp < 1000).size() == 4, "a rifle round goes through four, not five (%d)" % zs.filter(func(z): return z.hp < 1000).size()); await clear_()
+	Save.d.loadout[0] = "ar"; p.switch(0); Save.d.bombs = 2; p.global_position = b; zs = []; for i in 6: zs.append(put("walker", b + Vector3(i * 1.4 - 3.5, 0, -14), Vector3(0, 0, 1)))
+	var br := put("brute", b + Vector3(5, 0, -14), Vector3(0, 0, 1)); Bomb.throw(b + Vector3.UP * 1.7, G.station.snap(b + Vector3(0, 0, -9))); await wait(0.25); await snap("k_throw"); while Bomb.live == null or Bomb.live.fuse > 0.2: await get_tree().physics_frame
+	var at := Bomb.live.global_position if Bomb.live else Vector3.ZERO; var near := zs.filter(func(z): return is_instance_valid(z) and G.flat_dist(z.global_position, at) < 3.0).size(); ok(near >= 5, "walkers run to the noise (%d of 6)" % near); await snap("k_lure")
+	while Bomb.live: await get_tree().physics_frame
+	for i in 5: await snap("k_boom%d" % i); await wait(0.12)
+	var left := zs.filter(func(z): return is_instance_valid(z) and z.alive()).size(); ok(left <= 1, "the blast clears them (%d left)" % left); ok(Feats.val("bombed") >= 5 and Feats.val("blast") >= 5, "bomb kills are counted"); await clear_()
+	p.global_position = b; Inp.q["bomb"] = true; await wait(0.15); ok(Save.d.bombs == 1 and p._tossed > 0, "the bomb button throws one"); await wait(4.5)
+	var sc: int = Save.d.res.scrap; Save.d.stat.kills = 99; Save.d.feats = []; Feats.add("kills"); ok(Feats.has("k1") and Save.d.res.scrap == sc + 20, "a medal pays once"); Feats.add("kills"); ok(Save.d.res.scrap == sc + 20, "and only once"); await wait(0.8); await snap("k_medal")
+	Inp.bind("bomb", KEY_F); ok(Inp.key("bomb") == KEY_F and Inp.key("melee") == KEY_G, "binding a taken key swaps the two"); Save.d.keys = {}; Inp.keys(); ok(Inp.key("bomb") == KEY_G, "default keys come back")
+	for l in 3: Save.d.set.level = l; p.hp = 1000; p.max_hp = 9999; p._safe = 0; p.hurt(10, Vector3.BACK, 0); print("   level ", l, " a 10 point hit takes ", 1000 - p.hp)
+	Save.d.set.level = 1; Run.start("2026-01-01"); var s1 := Run.seed_; var o1 := Run.offer(); var d1 := Run.make(); Run.start("2026-01-01"); ok(Run.seed_ == s1 and Run.offer() == o1 and Run.offer() == o1 and Run.make().level == d1.level, "the daily run is the same every time, and so is its choice"); Run.start("2026-01-02"); ok(Run.seed_ != s1, "another day, another line"); Run.on = false
+	print("BAD ", bad); get_tree().quit(bad)
+func pages() -> void:
+	Save.d = Save.fresh(); for k in Save.d.res: Save.d.res[k] = 90
+	Save.d.level = 6; Save.d.stat = {"kills": 640, "heads": 71, "stops": 6}; Save.d.feats = ["k1", "h1"]; Save.d.guns.append("smg"); while G.main.state != G.main.MENU: await wait(0.2)
+	await wait(1.0); await snap("g_title")
+	for k in ["armory", "workshop", "record", "skills", "missions", "endless_intro"]: G.main.menu.call(k); await wait(0.4); await snap("g_" + k)
+	G.main.menu.settings("title"); await wait(0.3); await snap("g_settings"); G.main.menu.binds("title"); await wait(0.3); await snap("g_binds"); get_tree().quit()
+## An explosion in even time steps. Run with --fixed-fps 60, or saving the pictures eats the time in between.
+func boom() -> void:
+	var p := await stage_(); var b := G.station.snap(Vector3(-11, 0, 4)); p.global_position = b; await wait(0.6); Fx.explosion(b + Vector3(3, 0.4, -3), 5.0)
+	for i in 9: await wait([0.03, 0.07, 0.1, 0.15, 0.2, 0.25, 0.3, 0.3, 0.3][i]); await snap("x%d" % i)
+	get_tree().quit()
+
+## Staged but real moments for the store page: --bot=store:<mission>
+func store_() -> void:
+	Inp.bot = true; Inp.mouse_aim = false; Save.d = Save.fresh(); Save.d.level = 7; Save.d.xp = 120; Save.d.set.tips = false; Save.d.set.quality = 2; G.main.quality(); Save.d.res = {"fuel": 0, "scrap": 84, "wood": 22, "food": 5, "medicine": 4, "ammo": 236, "parts": 7, "rare": 1}; Save.d.loadout = [["ar", "shotgun", "pistol"], ["smg", "lmg", "revolver"], ["rifle", "shotgun", "revolver"]][idx % 3]
+	if idx == 9: await wait(2.0); G.main.menu.visible = false; await wait(0.3); await snap("st_title"); get_tree().quit(); return
+	await G.main.begin(idx); G.mission._control(); G.hud.reset(); G.cam.release(0.01); G.director.ambient = false; var p := G.player; p.global_position = G.station.snap(Vector3(-9, 0, 2)); p.max_hp = 130; p.hp = 118; await clear_()
+	for i in 13: put(["walker", "walker", "runner", "walker", "brute", "walker", "spitter"][i % 7], p.global_position + Vector3(randf_range(-7, 6), 0, randf_range(6, 14)), Vector3(0, 0, -1), true)
+	G.cam.cut(); if idx % 3 == 1: p.switch(1); p.mags[1] = p.mag(1)
+	await wait(1.0); Inp.t_fire = true; var tw := 0
+	for i in 5:
+		p.hp = 118 - i * 7; p._safe = 9.0; var near: Zombie = null
+		for z in Zombie.all: if near == null or G.flat_dist(z.global_position, p.global_position) < G.flat_dist(near.global_position, p.global_position): near = z
+		if near: Inp.t_aim = _stick(G.flat(near.global_position - p.global_position).normalized())
+		if i == 2: Bomb.throw(p.global_position + Vector3.UP * 1.7, G.station.snap(p.global_position + Vector3(1, 0, 9)))
+		await wait(0.45); await snap("st%d_%d" % [idx, i])
+	while Bomb.live: await get_tree().physics_frame
+	await wait(0.12); await snap("st%d_b" % idx); get_tree().quit()

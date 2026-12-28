@@ -4,7 +4,7 @@ var camera: Camera3D; var follow: Node3D; var cine := false; var focus := Vector
 var _pitch := 30.0; var _shake := 0.0; var _look := Vector3.ZERO; var _dist := 25.0; var _yaw := 0.0
 const DIR := Vector3(0.885, 0, 0.465)      ## flat view direction: across the tracks to the train
 func _ready() -> void: camera = Camera3D.new(); camera.fov = 45; camera.near = 0.3; camera.far = 260; add_child(camera); camera.make_current()
-func shake(a: float) -> void: _shake = minf(1.0, maxf(_shake, a) * Save.d.set.shake)
+func shake(a: float) -> void: Inp.buzz(a); _shake = minf(1.0, maxf(_shake, a) * Save.d.set.shake)
 func cut() -> void: var v := _sv; _sv = Vector3.ZERO; _tick(100.0); _sv = v
 func flat_forward() -> Vector3: return DIR.rotated(Vector3.UP, _yaw).normalized()
 func _process(dt: float) -> void: _tick(dt)
@@ -15,11 +15,11 @@ func look_at_point(p: Vector3) -> void: _sl = p
 func release(time := 1.6) -> void: _on = false; _rel = 1.0 / time
 func _tick(dt: float) -> void:
 	if follow == null or not is_instance_valid(follow): return
-	var p := follow.global_position; var t := Time.get_ticks_msec() / 1000.0; var pitch := 23.0; var dist := 13.0; var yaw := 0.0; var want := p
+	var p: Vector3 = follow.shown().origin if follow is Player else follow.global_position; var t := Time.get_ticks_msec() / 1000.0; var pitch := 23.0; var dist := 11.6; var yaw := 0.0; var want := p
 	if menu: want = p + Vector3(-1.5, 0.1, 5.5); pitch = 3.2 + sin(t * 0.11) * 0.3; dist = 17; yaw = -0.16 + sin(t * 0.07) * 0.015
 	elif cine: want = p + Vector3(-3, 0, 3); dist = 22; pitch = 17
 	elif follow is Player:
-		var behind: float = clampf((p.x - 3.2) / 2.0, 0, 1); pitch = lerpf(23, 46, behind); dist = lerpf(13.0, 14.5, behind)
+		var behind: float = clampf((p.x - 3.2) / 2.0, 0, 1); pitch = lerpf(23, 46, behind); dist = lerpf(10.8 if Inp.touch else 11.6, 13.4, behind)
 		_look = _look.lerp(G.player.aim * 2.2 if G.player.alive() else Vector3.ZERO, 1 - exp(-3 * dt)); want = p + _look + flat_forward() * lerpf(1.1, 0.3, behind)
 		if G.player.ads: dist -= 2.5
 	var k := 1 - exp(-6 * dt); focus = focus.lerp(want, k); var s := 1 - exp(-2.5 * dt); _pitch = lerpf(_pitch, pitch, s); _dist = lerpf(_dist, dist, s); _yaw = lerpf(_yaw, yaw, s)

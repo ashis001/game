@@ -17,7 +17,7 @@ class Car extends Node3D:
 		var l := to_local(p); return to_global(Vector3(clampf(l.x, -half.x, half.x), 0, clampf(l.z, -half.z, half.z)))
 	func damage(a: float, at := Vector3.INF) -> void:
 		if dead or not G.playing(): return
-		hp = maxf(0, hp - a * (1.0 - 0.15 * Save.d.armor)); hurt = 0.25; under = 2.5; G.director.judge(-0.00022 * a); G.train.last_hurt = Time.get_ticks_msec() / 1000.0
+		a = a * Save.ease([0.7, 1.0, 1.2]) * (1.0 - 0.15 * Save.d.armor) / Run.k("plate", 0.25); hp = maxf(0, hp - a); hurt = 0.25; under = 2.5; G.director.judge(-0.00022 * a); G.train.last_hurt = Time.get_ticks_msec() / 1000.0
 		if at != Vector3.INF: Fx.spark(Vector3(at.x, global_position.y + 1.2, at.z), (at - global_position).normalized(), 4)
 		if hp < max_hp * 0.5 and smoke == null: smoke = Fx.smoke_col(self, Vector3(0, 3, 0), 0.9, Color(0.03, 0.03, 0.03, 0.8), 6.0, 30, 4.0)
 		if hp <= 0:
@@ -76,7 +76,7 @@ func _process(dt: float) -> void:
 		if _chuff > 1.23:      # four beats to every turn of the drivers
 			_chuff = 0; Sfx.play("chuff", cars[0].global_position, clampf(1.1 - speed * 0.02, 0.6, 1.0), 0.05); var cp := _chimney.global_position; for i in 3: Fx.I.puff.emit_particle(Transform3D(Basis().scaled(Vector3.ONE * 2.2), cp + Fx._rnd(0.1)), Vector3.UP * 5.0 + Fx._rnd(0.7), Color(0.12, 0.12, 0.125, 0.9), Color(), Fx.FL | GPUParticles3D.EMIT_FLAG_ROTATION_SCALE)
 	for c in cars: c.hurt = maxf(0, c.hurt - dt); c.under = maxf(0, c.under - dt)
-	if turret_on and G.playing() and not cars[4].dead: _turret(dt)
+	if turret_on and G.playing() and not cars[4].dead and not Run.has("jammed"): _turret(dt)
 
 func _roll(m: float) -> void:
 	_metres = fmod(_metres + m / _k, TAU * 0.78 * 7.0); var turn := _metres / 0.78
@@ -101,7 +101,7 @@ func _turret(dt: float) -> void:
 	var ang := G.flat(mz - _head.global_position).signed_angle_to(G.flat(aim - _head.global_position), Vector3.UP)
 	_head.global_rotate(Vector3.UP, clampf(ang, -4.5 * dt, 4.5 * dt)); _tcd -= dt
 	if absf(ang) < 0.14 and _tcd <= 0:
-		_tcd = 1.0 / (3.5 + lv * 1.5); var dir := (aim - mz).normalized()
+		_tcd = 1.0 / (3.5 + lv * 1.5) / Run.k("turret", 0.4); var dir := (aim - mz).normalized()
 		Fx.muzzle(mz, dir, 1.1); Fx.tracer(mz, aim, 0.05); Sfx.play("turret", mz, 0.5); _tt.hit((9.0 + lv * 5.0) * (1 + 0.25 * Save.sk("gunnery")), aim, dir, false, 0.3, false)
 
 func hp() -> float:

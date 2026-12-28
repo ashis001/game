@@ -409,9 +409,9 @@ export function towerModel(type, level) {
 
 // ---------- Structures ----------
 // The player's castle keep.
-export function hqModel() {
+export function hqModel(look = null) {
   const g = new THREE.Group();
-  const stone = mat(PALETTE.stone), stoneD = mat(PALETTE.stoneDark), royal = mat(PALETTE.royal), gold = mat(PALETTE.gold, { metal: 0.5, rough: 0.4 });
+  const stone = mat(PALETTE.stone), stoneD = mat(PALETTE.stoneDark), royal = mat(look ? look.a : PALETTE.royal), gold = mat(look ? look.b : PALETTE.gold, { metal: 0.5, rough: 0.4 });
   add(g, box(0.96, 0.1, 0.96), stoneD, 0, 0.05, 0, { receive: true });
   add(g, box(0.58, 0.56, 0.58), stone, 0, 0.38, 0);
   for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
@@ -465,7 +465,7 @@ export function gateModel() {
 
 // Decor pieces as [geometry, materialKey] so world.js can merge them per material.
 // 0 pine, 1 round tree, 2 cactus, 3 dead tree, 4 snowy pine, 5 round tree (second colour).
-export function treeGeometry(variant) {
+export function treeGeometry(variant, far = false) {
   const pieces = [];
   if (variant === 2) {
     const body = new THREE.CylinderGeometry(0.07, 0.08, 0.5, 7); body.translate(0, 0.25, 0);
@@ -500,9 +500,9 @@ export function treeGeometry(variant) {
     }
   } else {
     const key = variant === 5 ? 'leaf2' : 'leaf';
-    const a = new THREE.IcosahedronGeometry(0.26, 0); a.translate(0, 0.44, 0);
-    const b = new THREE.IcosahedronGeometry(0.18, 0); b.translate(0.12, 0.58, 0.05);
-    pieces.push([a, key], [b, key]);
+    for (const [r, x, y, z] of [[0.25, 0, 0.44, 0], [0.19, 0.17, 0.5, 0.06], [0.18, -0.16, 0.52, -0.05], [0.17, 0.02, 0.66, 0.03], [0.15, 0.03, 0.46, 0.19]]) {
+      const a = new THREE.IcosahedronGeometry(r, far ? 0 : 1); a.scale(1, 0.88, 1); a.rotateY(x * 9); a.translate(x, y, z); pieces.push([a, key]);
+    }
   }
   return pieces;
 }

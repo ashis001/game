@@ -1,11 +1,14 @@
 // Versioned save (save-systems skill) + guarded CrazyGames SDK v3 wrapper.
 // Storage chain: CrazyGames SDK.data -> localStorage -> in-memory.
 
+import { portal } from './portals.js';
+
 const KEY = 'tinyFrontline.save';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 const memory = {};
-const local = (() => {
+// Playgama allows saving only through its own storage, so the browser's is left out of that build.
+const local = typeof __PORTAL__ !== 'undefined' && __PORTAL__ === 'playgama' ? null : (() => {
   try { const k = '__tf_probe'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return localStorage; } catch { return null; }
 })();
 
@@ -28,7 +31,18 @@ export function defaultSave() {
     settings: { music: 0.6, sfx: 0.8, shake: 0.8, reduceFlash: false },
     tutorialDone: false,
     seenEnemies: [],
+    bonus: 0,           // scrolls from gifts, ranks, tasks and daily battles
+    xp: 0,              // honour, earned in every battle
+    castle: 'royal',    // castle colours
+    gift: { step: 0, day: '' },
+    daily: { day: '', won: false, best: 0, wins: 0 },
+    tasks: { day: '', list: [], all: false },
   };
+}
+
+// The player's own calendar day, e.g. "2026-12-27".
+export function today(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 // Migration table: MIGRATIONS[n] upgrades a version-n save to n+1.
@@ -40,6 +54,8 @@ const MIGRATIONS = {
     const { stars, ...rest } = s;
     return { ...rest, starTotal, version: 2 };
   },
+  // v3 adds ranks, gifts, daily battles and tasks. Players who already fought get honour for it.
+  2: (s) => ({ ...s, xp: Math.max(0, (s.best | 0) * 70), version: 3 }),
 };
 
 function newSeed() { return (Math.random() * 0x7fffffff) >>> 0 || 1; }
@@ -58,6 +74,14 @@ function validate(s) {
   out.settings = { ...d.settings, ...(s.settings || {}) };
   out.seenEnemies = Array.isArray(s.seenEnemies) ? s.seenEnemies.filter((x) => typeof x === 'string') : [];
   out.tutorialDone = !!s.tutorialDone;
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  out.bonus = Math.max(0, s.bonus | 0);
+  out.xp = Math.max(0, s.xp | 0);
+  out.castle = typeof s.castle === 'string' ? s.castle : 'royal';
+  out.gift = { step: Math.max(0, obj(s.gift).step | 0), day: String(obj(s.gift).day || '') };
+  out.daily = { ...d.daily, ...obj(s.daily) };
+  out.tasks = { ...d.tasks, ...obj(s.tasks) };
+  if (!Array.isArray(out.tasks.list)) out.tasks = { ...d.tasks };
   out.version = SAVE_VERSION;
   return out;
 }
@@ -92,6 +116,7 @@ export function loadSave() {
 export function writeSave(save) {
   if (save.readOnly) return false;
   const data = JSON.stringify({ ...save, version: SAVE_VERSION });
+  if (portal && portal.storage) { if (data !== backend.get(KEY)) backend.set(KEY, data); return true; }
   try {
     backend.set(KEY + '.tmp', data);
     if (backend.get(KEY + '.tmp') !== data) return false;
@@ -110,29 +135,10 @@ export const Platform = {
   inGameplay: false,
 
   async init() {
-    try {
-      await new Promise((resolve, reject) => {
-        if (window.CrazyGames && window.CrazyGames.SDK) return resolve();
-        const s = document.createElement('script');
-        s.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
-        s.onload = resolve; s.onerror = reject;
-        document.head.appendChild(s);
-        setTimeout(() => reject(new Error('sdk timeout')), 6000);
-      });
-      const SDK = window.CrazyGames.SDK;
-      await SDK.init();
-      this.sdk = SDK;
-      this.ready = true;
-      // On CrazyGames, prefer their cloud-synced data module.
-      if (SDK.data && SDK.environment !== 'disabled') {
-        backend = {
-          get: (k) => SDK.data.getItem(k),
-          set: (k, v) => SDK.data.setItem(k, v),
-          remove: (k) => SDK.data.removeItem(k),
-        };
-      }
-    } catch {
-      this.sdk = null; this.ready = false;
+    if (typeof __PORTAL__ === 'undefined' || __PORTAL__ === 'crazygames') await initCrazyGames();
+    else {
+      try { await portal.init([KEY]); } catch { /* blocked or offline: play without ads */ }
+      if (portal.storage) backend = portal.storage();
     }
   },
 
@@ -145,6 +151,7 @@ export const Platform = {
 
   // Midgame ad between levels. onPause/onResume mute audio and freeze the game.
   midgameAd({ onPause, onResume }) {
+    if (typeof __PORTAL__ !== 'undefined' && __PORTAL__ !== 'crazygames') return portal.ad({ onPause, onResume });
     return new Promise((resolve) => {
       if (!this.ready) return resolve(false);
       let done = false;
@@ -159,3 +166,31 @@ export const Platform = {
     });
   },
 };
+
+async function initCrazyGames() {
+    try {
+      await new Promise((resolve, reject) => {
+        if (window.CrazyGames && window.CrazyGames.SDK) return resolve();
+        const s = document.createElement('script');
+        s.src = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
+        s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+        setTimeout(() => reject(new Error('sdk timeout')), 6000);
+      });
+      const SDK = window.CrazyGames.SDK;
+      // init() can stay silent forever on a bad connection. The game must start anyway.
+      await Promise.race([SDK.init(), new Promise((_, reject) => setTimeout(() => reject(new Error('sdk init timeout')), 5000))]);
+      Platform.sdk = SDK;
+      Platform.ready = true;
+      // On CrazyGames, prefer their cloud-synced data module.
+      if (SDK.data && SDK.environment !== 'disabled') {
+        backend = {
+          get: (k) => SDK.data.getItem(k),
+          set: (k, v) => SDK.data.setItem(k, v),
+          remove: (k) => SDK.data.removeItem(k),
+        };
+      }
+    } catch {
+      Platform.sdk = null; Platform.ready = false;
+    }
+}

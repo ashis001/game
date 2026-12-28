@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://be5qp8g5mre52"
-path="res://.godot/imported/FOL_Nettle_nettle_plant_nor_gl_1k.jpg-5fe2d6e5bda0f49db22aa448cd81b3d9.ctex"
+path.s3tc="res://.godot/imported/FOL_Nettle_nettle_plant_nor_gl_1k.jpg-5fe2d6e5bda0f49db22aa448cd81b3d9.s3tc.ctex"
+path.etc2="res://.godot/imported/FOL_Nettle_nettle_plant_nor_gl_1k.jpg-5fe2d6e5bda0f49db22aa448cd81b3d9.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6a0c6b268b81ace4750491b23e59aaeb"
@@ -14,17 +16,17 @@ generator_parameters={
 [deps]
 
 source_file="res://models/FOL_Nettle_nettle_plant_nor_gl_1k.jpg"
-dest_files=["res://.godot/imported/FOL_Nettle_nettle_plant_nor_gl_1k.jpg-5fe2d6e5bda0f49db22aa448cd81b3d9.ctex"]
+dest_files=["res://.godot/imported/FOL_Nettle_nettle_plant_nor_gl_1k.jpg-5fe2d6e5bda0f49db22aa448cd81b3d9.s3tc.ctex", "res://.godot/imported/FOL_Nettle_nettle_plant_nor_gl_1k.jpg-5fe2d6e5bda0f49db22aa448cd81b3d9.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -9,7 +9,8 @@ var id := "station"; var spots: PackedVector3Array; var yard := Vector3(-8, 0, 0
 var L: Dictionary
 var env_def: Dictionary
 var night := false
-var sun: DirectionalLight3D
+var sun: DirectionalLight3D; var rim: DirectionalLight3D
+const CAST := 1 << 4      ## render layer of everyone the back light touches
 var we: WorldEnvironment
 var lamps: Array[OmniLight3D] = []
 var canopies: Array[MeshInstance3D] = []
@@ -135,7 +136,7 @@ func _lights() -> void:
 	sun = DirectionalLight3D.new(); sun.shadow_enabled = true; sun.directional_shadow_max_distance = 95.0
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS; sun.directional_shadow_split_1 = 0.5
 	sun.directional_shadow_blend_splits = true; sun.shadow_bias = 0.04; sun.shadow_normal_bias = 1.2; sun.light_angular_distance = 0.5
-	add_child(sun)
+	add_child(sun); rim = DirectionalLight3D.new(); rim.light_cull_mask = CAST; rim.shadow_enabled = false; rim.light_specular = 0.6; rim.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY; add_child(rim)
 	for l in L.lights:
 		var o := OmniLight3D.new(); o.position = G.v3(l.p); o.omni_range = l.range; o.light_color = G.col(l.c); o.omni_attenuation = 1.3; add_child(o); o.set_meta("i", l.i); lamps.append(o)
 	for f in L.fires: Fx.fire(self, G.v3(f.p), f.s); fires.append(G.v3(f.p))
@@ -149,6 +150,7 @@ func set_time(is_night: bool) -> void:
 	sun_dir = Vector3(-sin(y) * cos(p), -sin(p), cos(y) * cos(p)).normalized()
 	sun.look_at_from_position(Vector3.ZERO, sun_dir)
 	sun.light_color = G.col(e.sunColor); sun.light_energy = e.sunI; sun.shadow_opacity = e.shadow
+	rim.look_at_from_position(Vector3.ZERO, Vector3(-0.80, -0.52, -0.30)); rim.light_color = Color(0.62, 0.76, 1.0) if night else Color(1.0, 0.93, 0.82); rim.light_energy = 0.6 if night else 1.3
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY; env.sky = Sky.new()
 	var sm := ShaderMaterial.new(); sm.shader = preload("res://shaders/sky.gdshader"); env.sky.sky_material = sm
@@ -158,7 +160,7 @@ func set_time(is_night: bool) -> void:
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_light_color = G.col(e.fog); env.fog_density = 1.0
 	env.fog_depth_begin = e.fogStart; env.fog_depth_end = e.fogEnd; env.fog_depth_curve = 1.0; env.fog_sky_affect = 1.0; env.fog_sun_scatter = 0.12
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES; env.tonemap_exposure = pow(2.0, e.exposure) * (1.15 if night else 1.0); env.tonemap_white = 5.0
-	env.ssao_enabled = true; env.ssao_radius = 1.4; env.ssao_intensity = 2.2; env.ssao_power = 1.5
+	env.ssao_enabled = RenderingServer.get_current_rendering_method() != "mobile"; env.ssao_radius = 1.4; env.ssao_intensity = 2.2; env.ssao_power = 1.5
 	env.glow_enabled = true; env.glow_intensity = e.bloom * 0.7; env.glow_bloom = 0.04; env.glow_hdr_threshold = 1.1; env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if false else Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.adjustment_enabled = true; env.adjustment_contrast = 1.0 + e.contrast * 0.008; env.adjustment_saturation = 1.0 + e.saturation / 100.0
 	we.environment = env
@@ -247,5 +249,5 @@ func reachable(p: Vector3) -> Vector3:
 	return yard
 func snap(p: Vector3) -> Vector3: return NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, p)
 func quality(q: int) -> void:
-	we.environment.ssao_enabled = q > 0; sun.directional_shadow_max_distance = [42.0, 55.0, 70.0][q]; dust.amount_ratio = [0.3, 0.7, 1.0][q]
+	we.environment.ssao_enabled = q > 0 and RenderingServer.get_current_rendering_method() != "mobile"; sun.directional_shadow_max_distance = [42.0, 55.0, 70.0][q]; dust.amount_ratio = [0.3, 0.7, 1.0][q]
 	RenderingServer.environment_set_ssao_quality([0, 0, 1][q], true, 0.5, 1, 45, 90)

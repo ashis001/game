@@ -16,7 +16,7 @@ export class Audio {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const ctx = this.ctx = new AC();
-    this.master = ctx.createGain(); this.master.gain.value = 0.9;
+    this.master = ctx.createGain(); this.master.gain.value = this.paused ? 0 : 0.9;
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = -6; limiter.ratio.value = 12; limiter.attack.value = 0.003; limiter.release.value = 0.2;
     this.master.connect(limiter); limiter.connect(ctx.destination);
@@ -46,6 +46,7 @@ export class Audio {
   }
 
   setPaused(p) {
+    this.paused = p; // remembered, because the sound may only start later
     if (!this.ctx) return;
     this.master.gain.setTargetAtTime(p ? 0 : 0.9, this.ctx.currentTime, 0.05);
   }

@@ -4,7 +4,7 @@ class_name Director extends Node
 ## Underneath sits a slow skill rank (after Resident Evil 4) that leans on players who do well and eases off those who struggle.
 signal cleared(w: int)
 enum Ph { BUILD, PEAK, FADE, RELAX }
-const MAX_ALIVE := 26
+static var MAX_ALIVE := 20 if OS.has_feature("mobile") else 26
 var calm := 0.0; var diff := 1.0; var ambient := false; var wave := 0; var active := false
 var boss := false; var queue: Array[String] = []; var _amb := 4.0; var _sp := 0.0
 var stress := 0.0; var ph := Ph.BUILD; var _pt := 0.0; var peaks := 0; var engaged := 0
@@ -45,6 +45,7 @@ func rnd(r: float) -> Vector3: var a := randf() * TAU; return Vector3(cos(a), 0,
 func pack(kinds: Array, c: Vector3, home := Vector3.INF, hunting := false) -> Array[Zombie]:
 	var l: Zombie = null; var o: Array[Zombie] = []
 	for k in kinds:
+		if Zombie.all.size() >= MAX_ALIVE + 8: break      # the map never fills past what a phone can draw; later stops are tougher, not fuller
 		var z := spawn(k, c + rnd(3.5), false); o.append(z)
 		if l == null: l = z; z.home = home if home != Vector3.INF else z.home
 		else: z.leader = l; z.home = l.home
@@ -60,13 +61,19 @@ func horde_left() -> int:
 	for z in Zombie.all: if z.horde: n += 1
 	return n
 func start(w: int) -> void:
-	wave = w; active = true; queue.clear(); var small: Array[String] = []; var big: Array[String] = []; var k := diff * lerpf(1.0, rank, 0.5)
+	wave = w; active = true; queue.clear(); var small: Array[String] = []; var big: Array[String] = []; var k := minf(diff, 2.2 + (diff - 2.2) * 0.25) * lerpf(1.0, rank, 0.5) if diff > 2.2 else diff * lerpf(1.0, rank, 0.5)
 	for i in roundi((6 + w * 4) * k): small.append("walker")
 	for i in roundi((1 + w * 3) * k): small.append("runner")
 	if w >= 2: big.append_array(["spitter", "exploder"])
 	if w >= 2 and diff > 1.3: big.append("spitter")
 	if w >= 3: big.append_array(["exploder", "screamer", "brute"])
 	if w >= 3 and diff > 1.6: big.append("brute")
+	if Run.has("bloodmoon"): for i in roundi((1 + w * 3) * k): small.append("runner")
+	if Run.has("swarm"): for i in roundi((4 + w * 3) * k): small.append("walker")
+	if Run.has("armored"): big.append("brute")
+	if Run.has("toxic"): big.append_array(["spitter", "exploder"])
+	if Run.has("screamers"): big.append("screamer")
+	if Run.on and diff > 2.0: big.append("brute")
 	small.shuffle(); var half := small.size() / 2
 	queue.append_array(small.slice(0, half)); var rest := small.slice(half) + big; rest.shuffle(); queue.append_array(rest)
 	if w >= 3 and boss: queue.insert(queue.size() / 3, "boss")
@@ -129,6 +136,6 @@ func _explore(dt: float) -> void:
 			var k := []; for i in randi_range(1, 3): k.append("runner" if randf() < 0.2 else "walker")
 			pack(k, far(G.player.global_position, 22), G.player.global_position + rnd(13))
 	if _mob <= 0:
-		_mob = randf_range(50, 85) / rank; var n := roundi(clampf(_gap / 16.0, 3, 8) * lerpf(1.0, diff * rank, 0.6)); _gap = 0; var k := []
+		_mob = randf_range(50, 85) / rank / (2.0 if Run.has("hunted") else 1.0); var n := roundi(clampf(_gap / 16.0, 3, 8) * lerpf(1.0, diff * rank, 0.6)); _gap = 0; var k := []
 		for i in n: if Zombie.all.size() + k.size() < MAX_ALIVE: k.append("runner" if randf() < 0.3 else "walker")
 		if not k.is_empty(): pack(k, far(G.player.global_position, 20, randf() < 0.75), Vector3.INF, true); Sfx.ui("horde", 0.45); G.hud.toast("A PACK HAS FOUND YOUR TRAIL", Hud.RED, "person")

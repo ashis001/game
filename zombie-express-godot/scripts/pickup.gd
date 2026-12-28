@@ -7,7 +7,7 @@ static func reward(k: String, pos: Vector3) -> void:
 var res := "scrap"; var amount := 1; var age := 0.0; var vel := Vector3.ZERO; var core: MeshInstance3D
 static func drop(r: String, n: int, pos: Vector3) -> void:
 	var p := Pickup.new(); p.res = r; p.amount = n; p.position = pos + Vector3.UP * 0.6; p.vel = Vector3(randf_range(-2, 2), 4, randf_range(-2, 2)); G.run.add_child(p)
-func _col() -> Color: return Defs.COLOR.get(res, Color(0.4, 1, 0.45))
+func _col() -> Color: return Defs.COLOR.get(res, Color(1, 0.45, 0.2) if res == "bomb" else Color(0.4, 1, 0.45))
 func _ready() -> void:
 	if power != "":
 		var pc: Color = Defs.POWER[power].c; core = MeshInstance3D.new(); add_child(core)
@@ -26,6 +26,7 @@ func _process(dt: float) -> void:
 		if d < (5.5 if power == "" else 2.0): position += to / d * lerpf(14, 4, d / 5.5) * dt
 		else: position.y = 0.5 + sin(age * 4) * 0.08
 		if d < 0.8 and power != "": G.mission.power(power); queue_free(); return
+		if d < 0.8 and res == "bomb": Save.d.bombs += 1; G.hud.toast("+1 PIPE BOMB", Hud.ORANGE, "w_PipeBomb"); Sfx.play("pickup", position, 0.7); queue_free(); return
 		if d < 0.8 and res == "medkit": Save.d.medkits += 1; G.hud.toast("+1 MEDICAL KIT", Hud.GREEN, "first-aid-kit"); Sfx.play("pickup", position, 0.7); queue_free(); return
 		if d < 0.8: G.mission.gain(res, amount); G.hud.toast("+%d %s" % [amount, res.to_upper()], Defs.COLOR[res], Defs.ICON[res]); Sfx.play("pickup", position, 0.5, 0.15); queue_free()
 	if power != "" and age > 15: visible = fmod(age, 0.4) < 0.26

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://xx5llithsdls"
-path="res://.godot/imported/FOL_Weed_weed_plant_02_diff_1k.jpg-e6c62474657b6af5bccaeb23eb67068a.ctex"
+path.s3tc="res://.godot/imported/FOL_Weed_weed_plant_02_diff_1k.jpg-e6c62474657b6af5bccaeb23eb67068a.s3tc.ctex"
+path.etc2="res://.godot/imported/FOL_Weed_weed_plant_02_diff_1k.jpg-e6c62474657b6af5bccaeb23eb67068a.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "77e407dd6897b6dd8c61720468f89541"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/FOL_Weed_weed_plant_02_diff_1k.jpg"
-dest_files=["res://.godot/imported/FOL_Weed_weed_plant_02_diff_1k.jpg-e6c62474657b6af5bccaeb23eb67068a.ctex"]
+dest_files=["res://.godot/imported/FOL_Weed_weed_plant_02_diff_1k.jpg-e6c62474657b6af5bccaeb23eb67068a.s3tc.ctex", "res://.godot/imported/FOL_Weed_weed_plant_02_diff_1k.jpg-e6c62474657b6af5bccaeb23eb67068a.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

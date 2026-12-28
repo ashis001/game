@@ -12,6 +12,7 @@ var rig: ZombieRig; var anim: Anim; var model: Node3D; var meshes: Array = []; v
 var home := Vector3.ZERO; var seek := Vector3.ZERO; var alerted := false; var target: Node3D; var tp := Vector3.ZERO
 var _path := PackedVector3Array(); var _pi := 0; var _think := 0.0; var _cd := 0.0; var _wind := 0.0; var _landed := false; var _flash := 0.0
 var _knock := Vector3.ZERO; var _growl := 3.0; var _screamed := false; var _dead_t := 0.0; var _stuck := 0.0; var _last := Vector3.ZERO; var _blew := false; var _still := 0.0; var _shove := 1.5; var _bias := PackedFloat32Array(); var _b0 := 0.0; var _spot := Vector3.ZERO
+const HUES := [Vector3(1.07, 1.11, 1.11), Vector3(0.85, 1.05, 1.29), Vector3(1.33, 1.07, 0.89), Vector3(0.96, 1.22, 0.96), Vector3(1.41, 1.41, 1.29), Vector3(0.74, 0.81, 0.89)]
 static var _flash_mat: StandardMaterial3D
 
 static func noise(pos: Vector3, r: float) -> void:
@@ -27,12 +28,15 @@ func _ready() -> void:
 	all.append(self)
 	for i in 5: _bias.append(randf() * 14.0)
 	_b0 = _bias[0]
-	max_hp = def.hp * (0.8 + 0.2 * diff) * (1.0 + 0.08 * maxi(wave - 1, 0) if not big else 1.0); hp = max_hp; radius = def.r; body_h = def.h * randf_range(0.95, 1.05)
+	max_hp = def.hp * (0.8 + 0.2 * diff) * (0.8 if Run.has("swarm") else 1.0) * (1.25 if Run.has("armored") and kind == "walker" else 1.0) * (1.0 + 0.08 * maxi(wave - 1, 0) if not big else 1.0); hp = max_hp; radius = def.r; body_h = def.h * randf_range(0.95, 1.05)
 	collision_layer = 0; collision_mask = G.OBSTACLE | G.TRAIN; motion_mode = MOTION_MODE_FLOATING
 	var c := CollisionShape3D.new(); var cs := CapsuleShape3D.new(); cs.radius = radius; cs.height = 1.5; c.shape = cs; c.position.y = 1.15; add_child(c)
 	var n: String = "Zombie" + def.models.pick_random()
 	model = Models.scene("res://characters/%s/%s.fbx" % [n, n], n).instantiate(); add_child(model)
 	meshes = model.find_children("*", "MeshInstance3D", true, false)
+	var hue: Vector3 = HUES[randi() % HUES.size()]      # clothes and skin vary, so a crowd is not a row of twins
+	for m in meshes:
+		m.layers |= Station.CAST; m.material_override = Models.tinted(m.mesh.surface_get_material(0), hue) if m.mesh.get_surface_count() == 1 else null
 	var a: AABB = Models.bounds(model); model.scale = Vector3.ONE * body_h / maxf(a.size.y, 0.1)
 	anim = Anim.new(model); anim.loop("Idle", 1.0, 0.0); anim.seek_random()
 	rig = ZombieRig.new(); rig.root = self; rig.hunch = randf_range(0.22, 0.5) if kind != "runner" else 0.42; model.find_children("*", "Skeleton3D", true, false)[0].add_child(rig)
@@ -67,7 +71,15 @@ func alert() -> void:
 	if state != S.ATTACK and state != S.STAGGER: _go(S.CHASE, 0)
 func _go(s: int, time: float) -> void: state = s as S; t = time; _landed = false
 
+## Drawn between physics steps, like the survivor, so a crowd moves smoothly at any frame rate.
+var _v0 := Transform3D(); var _v1 := Transform3D(); var _mt := Transform3D(); var _mk := false
+func _process(_dt: float) -> void:
+	if not alive() or model == null: return
+	if not _mk: _mk = true; _mt = model.transform; _v0 = global_transform; _v1 = _v0
+	if _v1.origin.distance_to(global_position) > 1.2: _v0 = global_transform; _v1 = _v0
+	model.transform = global_transform.affine_inverse() * _v0.interpolate_with(_v1, Engine.get_physics_interpolation_fraction()) * _mt
 func _physics_process(dt: float) -> void:
+	_v0 = _v1; _v1 = global_transform
 	if state == S.DEAD: _dying(dt); return
 	if not G.playing(): anim.loop("Idle"); return
 	t -= dt; _cd -= dt; _think -= dt; shout -= dt
@@ -123,7 +135,7 @@ const STEP_RUN := 2.73; const STEP_W2 := 0.62; const STEP_W1 := 0.42
 func _pose(_dt: float) -> void:
 	var far := G.cam.camera.global_position.distance_to(global_position) > 46.0; rig.active = not far or crawl
 	if far: return
-	rig.feet = not crawl and global_position.distance_squared_to(G.player.global_position) < 320.0; rig.move_dir = G.flat(velocity).normalized() if velocity.length() > 0.3 else Vector3.ZERO
+	rig.feet = not crawl and global_position.distance_squared_to(G.player.global_position) < 320.0; rig.plant = rig.feet and velocity.length() > 0.5; rig.move_dir = G.flat(velocity).normalized() if velocity.length() > 0.3 else Vector3.ZERO
 	var hunting := state in [S.CHASE, S.ATTACK] and target != null; rig.look = tp + Vector3.UP * 1.4 if hunting else Vector3.INF
 	rig.reach = (0.75 if state != S.IDLE else 0.3) if crawl else 0.0 if big or not hunting else (1.0 if _reach() < 5.0 else 0.55) if kind != "runner" else (1.0 if _reach() < 4.0 else 0.0)
 	rig.grab = 1.0 if holding else clampf(1.0 - absf(_wind) / 0.32, 0, 1) if state == S.ATTACK and not big and not kind in ["spitter", "exploder"] else 0.0
@@ -156,6 +168,10 @@ func _forget() -> void:
 	alerted = false; aware = 0.5; target = null; investigate(seen_at, 0.5); G.hud.lost_()
 
 func _decide() -> void:
+	if is_instance_valid(Bomb.live) and not big and not holding and state in [S.IDLE, S.WANDER, S.SEEK, S.CHASE] and G.flat_dist(Bomb.live.global_position, global_position) < Bomb.LURE:      # the beeping is all they can think of
+		target = null; state = S.CHASE; if G.flat_dist(Bomb.live.global_position, global_position) < 1.3: _path.clear()
+		else: _repath(Bomb.live.global_position)
+		return
 	var p := G.player; var ok := p.alive() and not p.hidden_; var pd := G.flat_dist(p.global_position, global_position) if ok else 999.0
 	target = null
 	if horde:
@@ -199,7 +215,7 @@ func _in_the_way() -> Barricade:
 		var to := G.flat(b.closest(global_position) - global_position)
 		if to.length() < 1.6 and (to.length() < 0.7 or to.normalized().dot(global_basis.z) > 0.2): return b
 	return null
-func _view() -> float: return (10.5 if G.station.night else 14.0) * eyes * (0.55 if G.player.sneak else 1.15 if G.player.loud > 0 else 1.0)
+func _view() -> float: return (10.5 if G.station.night else 14.0) * (0.7 if Run.has("fog") else 1.0) * eyes * (0.55 if G.player.sneak else 1.15 if G.player.loud > 0 else 1.0)
 func _sees(p: Player, d: float) -> bool:
 	if d > _view() * (1.25 if alerted else 1.0): return false
 	if d < (1.2 if p.sneak else 2.2): return true
@@ -263,7 +279,9 @@ func hit(a: float, point: Vector3, dir: Vector3, crit := false, knock := 0.4, by
 	if by_player and G.mission.powers.has("one"): a = maxf(a, hp) if not big else a * 4.0
 	hp -= a; _flash = 0.07
 	for m in meshes: m.material_overlay = _flash_mat
-	Fx.blood(point, dir, 9 if crit else 5); G.hud.number(point + Vector3.UP * 0.4, a, crit); Sfx.play("crit" if crit else "hit", point, 0.6, 0.15); if randf() < 0.3: Sfx.any("zhit", 3, global_position, 0.5, 0.1)
+	Fx.blood(point, dir, 9 if crit else 5)
+	if Save.d.set.numbers: G.hud.number(point + Vector3.UP * 0.4, a, crit)
+	Sfx.play("crit" if crit else "hit", point, 0.6, 0.15); if randf() < 0.3: Sfx.any("zhit", 3, global_position, 0.5, 0.1)
 	if not horde: _notice(G.player.global_position)
 	rig.flinch(dir, (5.0 if heavy else 2.6) * (0.35 if big else 1.0))
 	if by_player and crit: G.main.hit_stop(0.03)
@@ -280,10 +298,12 @@ func _limbs() -> Lost:
 	return _gone
 ## Legs gone: it keeps coming on its elbows, slow and easy to miss in the crowd.
 func _cripple() -> void:
-	crawl = true; holding = false; _limbs().take(["LeftLeg", "RightLeg"].pick_random(), 0.052); _go(S.CHASE, 0); rig.hunch = 1.45; rig.prone = true; model.rotation.x = 1.32; model.position = Vector3(0, 0.24, -0.85); Sfx.any("splat", 3, global_position, 0.7, 0.1); Fx.blood(global_position + Vector3.UP * 0.5, Vector3.UP, 16)
+	if _mk: model.transform = _mt
+	crawl = true; holding = false; _limbs().take(["LeftLeg", "RightLeg"].pick_random(), 0.052); _go(S.CHASE, 0); rig.hunch = 1.45; rig.prone = true; model.rotation.x = 1.32; model.position = Vector3(0, 0.24, -0.85); _mt = model.transform; Sfx.any("splat", 3, global_position, 0.7, 0.1); Fx.blood(global_position + Vector3.UP * 0.5, Vector3.UP, 16)
 func die(dir: Vector3, reward: bool) -> void:
 	if state == S.DEAD: return
 	if headless: _limbs().take("Head", 0.055); Fx.blood(global_position + Vector3.UP * body_h * 0.92, Vector3.UP, 18)
+	if _mk: model.transform = _mt
 	state = S.DEAD; holding = false; all.erase(self); collision_mask = 0; _dead_t = 0
 	for m in meshes: m.material_overlay = null
 	rig.active = false

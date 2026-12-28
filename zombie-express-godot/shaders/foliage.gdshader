@@ -1,8 +1,14 @@
 // Grass, weeds, bushes and trees: cut-out, two-sided, gusting wind, light through the leaves.
 // Anything standing between the camera and the player dissolves so the fight stays readable.
 shader_type spatial;
+// Phones use the plain mipmap filter: cheaper, and some drivers only allow 16 sampler slots.
+#if CURRENT_RENDERER == RENDERER_MOBILE
+#define TEX_FILTER filter_linear_mipmap
+#else
+#define TEX_FILTER filter_linear_mipmap_anisotropic
+#endif
 render_mode world_vertex_coords, cull_disabled, depth_prepass_alpha, diffuse_lambert_wrap, specular_disabled;
-uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D albedo_tex : source_color, TEX_FILTER;
 uniform vec3 tint = vec3(1.0);            // linear
 uniform float cutoff = 0.4;
 uniform bool clip_alpha = true;

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddxfeiqxtevfi"
-path="res://.godot/imported/FOL_GrassA_grass_medium_02_diff_1k.jpg-48503fc42d71a24c4fb3dd2f4917dc0e.ctex"
+path.s3tc="res://.godot/imported/FOL_GrassA_grass_medium_02_diff_1k.jpg-48503fc42d71a24c4fb3dd2f4917dc0e.s3tc.ctex"
+path.etc2="res://.godot/imported/FOL_GrassA_grass_medium_02_diff_1k.jpg-48503fc42d71a24c4fb3dd2f4917dc0e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "143c0f1637278405307fca08d895cb8a"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/FOL_GrassA_grass_medium_02_diff_1k.jpg"
-dest_files=["res://.godot/imported/FOL_GrassA_grass_medium_02_diff_1k.jpg-48503fc42d71a24c4fb3dd2f4917dc0e.ctex"]
+dest_files=["res://.godot/imported/FOL_GrassA_grass_medium_02_diff_1k.jpg-48503fc42d71a24c4fb3dd2f4917dc0e.s3tc.ctex", "res://.godot/imported/FOL_GrassA_grass_medium_02_diff_1k.jpg-48503fc42d71a24c4fb3dd2f4917dc0e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

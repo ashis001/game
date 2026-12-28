@@ -66,7 +66,7 @@ const HQ_X = COLS - 2;
 
 // Waves grow with depth; the sizing pass below fits them to the pressure curve.
 export function targetPressure(n) {
-  return n <= 12 ? 0.62 + 0.029 * (n - 1) : Math.min(1.4, 0.94 + 0.015 * (n - 12));
+  return n <= 12 ? 0.6 + 0.025 * (n - 1) : Math.min(1.4, 0.875 + 0.016 * (n - 12));
 }
 
 // ---------------- roads ----------------
@@ -322,7 +322,7 @@ export function generateSector(seed, n) {
   const padCount = modeKey === 'close' ? 12 : modeKey === 'longmarch' ? 16 : randInt(r, 13, 15);
   const pads = genPads(r, road, waterSet, hq, paths.map((p) => p[0]), padCount);
 
-  const W = Math.min(15, 7 + Math.floor((n + 1) / 2)) + (mode.extraWaves || 0);
+  const W = Math.min(12, 7 + Math.floor((n + 1) / 2)) + (mode.extraWaves || 0);
   const level = {
     sector: n,
     seed,

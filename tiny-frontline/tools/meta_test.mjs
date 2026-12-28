@@ -1,0 +1,21 @@
+// node tools/meta_test.mjs  Checks old saves, gifts, ranks, tasks and the daily battle.
+const store = {}; globalThis.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+const S = await import('../src/save.js'), M = await import('../src/meta.js');
+let bad = 0; const is = (n, a, b) => { const ok = JSON.stringify(a) === JSON.stringify(b); if (!ok) bad++; console.log(ok ? 'ok  ' : 'BAD ', n, ok ? '' : `got ${JSON.stringify(a)} want ${JSON.stringify(b)}`); };
+store['tinyFrontline.save'] = JSON.stringify({ version: 2, seed: 777, sector: 6, best: 5, starTotal: 13, sectorStars: { 1: 3 }, history: [], research: { rifle: 2, gold: 1 }, settings: { music: .1, sfx: .2, shake: 0, reduceFlash: true }, tutorialDone: true, seenEnemies: [] });
+let s = S.loadSave();
+is('old save keeps realm, stars, studies, map and settings', [s.sector, s.best, s.starTotal, s.research, s.seed, s.settings.music], [6, 5, 13, { rifle: 2, gold: 1 }, 777, .1]);
+is('old player gets honour', s.xp, 350);
+is('save and load again', (S.writeSave(s), S.loadSave().xp), 350);
+store['tinyFrontline.save'] = JSON.stringify({ version: 3, seed: 5, gift: null, daily: 7, tasks: { day: 'x', list: 'no' }, xp: -4 });
+s = S.loadSave(); is('damaged fields repaired', [s.gift.step, s.daily.wins, s.tasks.list, s.xp], [0, 0, [], 0]);
+s = S.defaultSave(); is('no gift before the first win', M.claimGift(s, 'd1'), 0);
+s.best = 1; is('gift road, one a day, a missed day is fine', [M.claimGift(s, 'd1'), M.claimGift(s, 'd1'), M.claimGift(s, 'd2'), M.claimGift(s, 'd9'), s.bonus], [1, 0, 1, 2, 4]);
+s = S.defaultSave(); const up = M.addXp(s, 330); is('two ranks at once pay both', [up.map((r) => r.name), s.bonus], [['Knight', 'Captain'], 4]);
+is('castle colours open with rank', M.castleLooks(s).filter((c) => c.open).map((c) => c.id), ['royal', 'crimson']);
+s = S.defaultSave(); s.best = 4; is('daily pays once', [M.finishDaily(s, 2, 'a'), M.finishDaily(s, 3, 'a'), M.finishDaily(s, 1, 'b'), s.daily.best, s.daily.wins, s.bonus], [3, 0, 3, 1, 2, 6]);
+is('daily map same for all, new each day', [JSON.stringify(M.dailyLevel(s, '2026-12-27').paths) === JSON.stringify(M.dailyLevel({ ...s, seed: 9 }, '2026-12-27').paths), JSON.stringify(M.dailyLevel(s, '2026-12-27').paths) === JSON.stringify(M.dailyLevel(s, '2026-12-28').paths)], [true, false]);
+s = S.defaultSave(); const all = { win: 99, kill: 999, early: 99, meteor: 99, build: 99, up: 99, perfect: 99, boon: 99 };
+const r = M.addTasks(s, all, 'a'); is('three tasks pay 1 each and 2 extra, once', [r.done.length, r.all, s.bonus, M.addTasks(s, all, 'a').done.length, s.bonus], [3, true, 5, 0, 5]);
+is('new tasks next day', M.tasksToday(s, 'b').every((t) => t.got === 0), true);
+console.log(bad ? bad + ' BAD' : 'all ok'); process.exit(bad ? 1 : 0);

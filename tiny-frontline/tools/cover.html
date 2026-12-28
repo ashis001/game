@@ -14,57 +14,72 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div style="position:fixed;inset:0;background:linear-gradient(180deg,rgba(12,22,48,.6) 0%,rgba(12,22,48,0) 32%,rgba(12,22,48,0) 80%,rgba(12,22,48,.35) 100%);z-index:1"></div>
+<div style="position:fixed;inset:0;background:linear-gradient(180deg,rgba(12,22,48,.35) 0%,rgba(12,22,48,0) 34%,rgba(12,22,48,0) 80%,rgba(12,22,48,.2) 100%);z-index:1"></div>
 <div class="logo" id="logo" style="z-index:2">TINY BASTION<small>KINGDOM DEFENSE</small></div>
 <script type="module">
 import * as THREE from 'three';
 import { World, toWorld } from '../src/world.js';
 import { towerModel, enemyModel } from '../src/models.js';
 import { generateSector } from '../src/gen.js';
-import { pathCells } from '../src/core.js';
 
 const q = new URLSearchParams(location.search);
 const W = innerWidth, H = innerHeight, aspect = W / H;
 const logo = document.getElementById('logo');
-logo.style.fontSize = Math.min(W * (aspect < 1 ? 0.15 : 0.085), H * 0.13) + 'px';
-logo.style.top = (aspect < 1 ? H * 0.07 : H * 0.06) + 'px';
+logo.style.fontSize = Math.min(W * (aspect < 1 ? 0.155 : aspect === 1 ? 0.135 : 0.112), H * 0.19) + 'px';
+logo.style.top = (aspect < 1 ? H * 0.07 : H * 0.045) + 'px';
+
+// CrazyGames may lay a label over the top left corner, so the title stays right of it (or below it on tall covers).
+if (aspect > 1.2) { logo.style.left = '39%'; logo.style.right = '2%'; logo.style.fontSize = W * 0.077 + 'px'; logo.style.top = H * 0.05 + 'px'; }
+else if (aspect === 1) { logo.style.left = '38%'; logo.style.right = '2%'; logo.style.fontSize = W * 0.125 + 'px'; logo.innerHTML = 'TINY<br>BASTION<small>KINGDOM DEFENSE</small>'; logo.style.top = H * 0.04 + 'px'; logo.querySelector('small').style.letterSpacing = '.12em'; }
+else logo.style.top = H * 0.115 + 'px';
 
 const world = new World(document.getElementById('c'));
 world.pixelCap = 1; world.renderer.setPixelRatio(1);
 const L = generateSector(Number(q.get('seed') || 7), Number(q.get('n') || 1));
 world.buildLevel(L);
-world.padMeshes.forEach((m) => { m.userData.hover.material.opacity = 0; });
+world.padMeshes.forEach((m) => world.padGlow(m, false, false, 0));
 
 // Stage a battle: towers on most plots, a column of raiders on the road.
 const types = ['rifle', 'artillery', 'rifle', 'emp', 'tank', 'sam', 'rifle', 'artillery'];
 L.pads.forEach(([x, y], i) => {
-  if (i % 5 === 4) return;
-  const t = towerModel(types[i % types.length], [2, 1, 2, 1, 0][i % 5]);
+  if (i % 5 === 4 || (q.get('skip') || '').split(',').includes(String(i))) return;
+  const t = towerModel(types[i % types.length], [2, 1, 2, 1, 0][i % 5]); t.scale.setScalar(1.15);
   t.position.copy(toWorld(x, y)).setY(0.15);
   t.rotation.y = Math.PI + (i * 0.7);
   t.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   world.level.add(t);
 });
-const cells = [...pathCells(L.paths[0])].map((k) => k.split(',').map(Number));
-const order = ['inf', 'inf', 'mech', 'recon', 'inf', 'apc', 'medic', 'inf', 'tank', 'mech', 'inf', 'boss', 'inf', 'recon', 'mech', 'inf'];
-for (let i = 0; i < order.length; i++) {
-  const ci = 2 + i * Math.floor((cells.length - 6) / order.length);
-  const [x, y] = cells[ci], [nx, ny] = cells[Math.min(cells.length - 1, ci + 1)];
-  const e = enemyModel(order[i]);
-  e.scale.multiplyScalar(1.45);
-  e.position.copy(toWorld(x + (Math.random() - 0.5) * 0.2, y + (Math.random() - 0.5) * 0.2)).setY(0.1);
-  e.rotation.y = -Math.atan2(ny - y, nx - x);
-  world.level.add(e);
-}
-for (const [t, k] of [['heli', 0.35], ['jet', 0.55], ['heli', 0.7]]) {
-  const [x, y] = cells[Math.floor(cells.length * k)];
-  const e = enemyModel(t); e.scale.multiplyScalar(1.15);
-  e.position.copy(toWorld(x + 1.2, y - 1.2)).setY(0.1);
-  e.rotation.y = 0.4;
-  world.level.add(e);
-}
-world.zoom = Number(q.get('zoom') || (aspect < 1 ? 1.9 : aspect === 1 ? 1.5 : 1.12));
-world.pan.set(Number(q.get('px') || (aspect < 1 ? 3 : 0)), Number(q.get('py') || (aspect < 1 ? 0.6 : 0.3)));
+// The raiders are at the gate: a golem in front, the horde behind it, all walking to the castle.
+const num0 = (k, d) => Number(q.get(k) ?? d);
+const line = L.paths[0], pts = [];
+for (let i = 0; i < line.length - 1; i++) { const [a, b] = [line[i], line[i + 1]], n = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d < n; d += 0.1) pts.push([a[0] + (b[0] - a[0]) * d / n, a[1] + (b[1] - a[1]) * d / n, Math.atan2(b[1] - a[1], b[0] - a[0])]); }
+let sd = 5; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+const at = (back) => pts[Math.max(0, pts.length - 1 - Math.round(back * 10))];
+const put = (type, back, side, k, y = 0.1) => {
+  const [x, y0, a] = at(back), e = enemyModel(type);
+  e.scale.multiplyScalar(k); e.position.copy(toWorld(x - Math.sin(a) * side, y0 + Math.cos(a) * side)).setY(y); e.rotation.y = -a;
+  e.traverse((o) => { if (o.isMesh) o.castShadow = true; }); world.level.add(e); return e;
+};
+put('boss', 3.4, 0, 1.7);
+const horde = ['inf', 'mech', 'recon', 'inf', 'mech', 'inf', 'recon', 'inf', 'medic', 'inf', 'mech', 'inf', 'inf', 'recon', 'mech', 'inf', 'inf', 'mech'];
+horde.forEach((t, i) => put(t, 4.7 + Math.floor(i / 2) * 0.8 + rnd() * 0.25, (i % 2 ? 0.24 : -0.24) + (rnd() - 0.5) * 0.1, 1.6));
+put('inf', 2.2, 0.28, 1.6); put('mech', 2.3, -0.3, 1.6);
+for (const [t, bk, sd2] of [['heli', 5.5, -2.2], ['jet', 8, -2.6]]) put(t, bk + num0('fly', 0), sd2, 1.6);
+
+// A meteor on its way down, with a burning tail.
+const glow = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.35, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+const spr = (p, s, c, o) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: c, opacity: o, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.position.copy(p); m.scale.setScalar(s); world.level.add(m); };
+const mb = new URLSearchParams(location.search).get('meteor'), [mx, my] = mb ? mb.split(',').map(Number) : at(8.5), hit = toWorld(mx, my).setY(1.5);
+const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.34, 0), new THREE.MeshStandardMaterial({ color: 0x5a3322, emissive: 0xff5a10, emissiveIntensity: 1.1, flatShading: true })); rock.position.copy(hit); world.level.add(rock);
+for (let i = 0; i < 26; i++) { const k = i / 25; spr(hit.clone().add(new THREE.Vector3(-k * 3 + (rnd() - .5) * .2 * k, k * 3.2, -k * 1.2)), 1.5 * (1 - k * 0.75), k < .2 ? 0xffa030 : k < .6 ? 0xff5a10 : 0xc02a08, .3 * (1 - k) + .05); }
+spr(hit, 2.2, 0xff6a10, .6); const ml = new THREE.PointLight(0xff8a30, 14, 6); ml.position.copy(hit); world.level.add(ml);
+// Shots from the towers
+for (let i = 0; i < 5; i++) { const [x, y] = at(4.6 + i * 1.3); spr(toWorld(x + (rnd() - .5) * .5, y).setY(.5), .7, 0xffe08a, .9); }
+const num = (k, d) => Number(q.get(k) ?? d);
+world.tilt = num('tilt', 34) * Math.PI / 180;
+world.baseDist = num('dist', aspect < 1 ? 13 : 13);
+world.aimX = num('px', 5); world.aimZ = num('py', 0); world.zoom = 1; world.pan.set(0, 0);
+world.wind.value = 3; world.tick(0.01);
 world.updateCamera();
 world.render();
 setTimeout(() => {

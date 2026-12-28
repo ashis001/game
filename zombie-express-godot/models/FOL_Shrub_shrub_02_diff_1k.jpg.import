@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dt66ywu5xjv57"
-path="res://.godot/imported/FOL_Shrub_shrub_02_diff_1k.jpg-57c19f0ed442076e1f3a383dfcaf33e5.ctex"
+path.s3tc="res://.godot/imported/FOL_Shrub_shrub_02_diff_1k.jpg-57c19f0ed442076e1f3a383dfcaf33e5.s3tc.ctex"
+path.etc2="res://.godot/imported/FOL_Shrub_shrub_02_diff_1k.jpg-57c19f0ed442076e1f3a383dfcaf33e5.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "641bc930483f3120ff9b2449ffe77f45"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/FOL_Shrub_shrub_02_diff_1k.jpg"
-dest_files=["res://.godot/imported/FOL_Shrub_shrub_02_diff_1k.jpg-57c19f0ed442076e1f3a383dfcaf33e5.ctex"]
+dest_files=["res://.godot/imported/FOL_Shrub_shrub_02_diff_1k.jpg-57c19f0ed442076e1f3a383dfcaf33e5.s3tc.ctex", "res://.godot/imported/FOL_Shrub_shrub_02_diff_1k.jpg-57c19f0ed442076e1f3a383dfcaf33e5.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

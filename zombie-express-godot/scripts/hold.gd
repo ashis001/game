@@ -9,6 +9,7 @@ var ready_k := 0.0              ## 0 low across the body .. 1 at the shoulder
 var run_k := 0.0                ## 1 sprinting: carried diagonally
 var kick := 0.0; var reload_t := -1.0  ## 0..1 through a reload
 var weight := 1.0; var _mag: MeshInstance3D
+var toss := -1.0                 ## 0..1 through an overarm throw with the left hand
 var strike := -1.0               ## 0..1 through a shove with the weapon
 var carry := ""                 ## "" in both hands, "back" slung, "hand" hanging from the right hand
 var _w := 1.0; var _r := 0.0; var _s := 0.0; var _bk := 0.0; var _tm := 0.0; var _kp := 0.0; var _kv := 0.0
@@ -45,6 +46,9 @@ func _process_modification_with_delta(dt: float) -> void:
 	if reload_t >= 0:      # left hand: to the belt for a magazine, back up, slap it in
 		var belt := sk.get_bone_global_pose(_b.Hips).origin + (-right * 0.16 + up * 0.12 + fwd * 0.12) * unit; var mag := at - gb.z * 0.10 * unit - gb.y * 0.14 * unit
 		lh = lh.lerp(mag, smoothstep(0.0, 0.15, reload_t)).lerp(belt, smoothstep(0.2, 0.42, reload_t)).lerp(mag, smoothstep(0.5, 0.72, reload_t)).lerp(at - gb.z * fore * unit, smoothstep(0.85, 1.0, reload_t))
+	if toss >= 0:      # back over the shoulder, then through
+		var ls := sk.get_bone_global_pose(_b.LeftArm).origin; var wind := ls + (up * 0.36 - fwd * 0.24 - right * 0.10) * unit; var out := ls + (up * 0.16 + fwd * 0.50 + right * 0.08) * unit
+		lh = lh.lerp(wind, smoothstep(0.0, 0.16, toss)).lerp(out, smoothstep(0.16, 0.36, toss)).lerp(lh, smoothstep(0.55, 1.0, toss))
 	if _mag == null:
 		_mag = MeshInstance3D.new(); var bx := BoxMesh.new(); bx.size = Vector3(0.028, 0.16, 0.06); var mm := StandardMaterial3D.new(); mm.albedo_color = Color(0.05, 0.05, 0.055); mm.metallic = 0.6; mm.roughness = 0.45; bx.material = mm; _mag.mesh = bx; sk.add_child.call_deferred(_mag)
 	_mag.visible = reload_t > 0.22 and reload_t < 0.7

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b7fafs3qs5ai7"
-path="res://.godot/imported/FOL_NettleM_nettle_plant_diff_1k.jpg-fea22443a672830e01786f59cf0376ae.ctex"
+path.s3tc="res://.godot/imported/FOL_NettleM_nettle_plant_diff_1k.jpg-fea22443a672830e01786f59cf0376ae.s3tc.ctex"
+path.etc2="res://.godot/imported/FOL_NettleM_nettle_plant_diff_1k.jpg-fea22443a672830e01786f59cf0376ae.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c8b807aabfddf9f2e292a6b5724dca9b"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/FOL_NettleM_nettle_plant_diff_1k.jpg"
-dest_files=["res://.godot/imported/FOL_NettleM_nettle_plant_diff_1k.jpg-fea22443a672830e01786f59cf0376ae.ctex"]
+dest_files=["res://.godot/imported/FOL_NettleM_nettle_plant_diff_1k.jpg-fea22443a672830e01786f59cf0376ae.s3tc.ctex", "res://.godot/imported/FOL_NettleM_nettle_plant_diff_1k.jpg-fea22443a672830e01786f59cf0376ae.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

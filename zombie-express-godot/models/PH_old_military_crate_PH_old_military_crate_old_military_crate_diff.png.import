@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://crfshk3d2gjbu"
-path="res://.godot/imported/PH_old_military_crate_PH_old_military_crate_old_military_crate_diff.png-c26aaa9572c536a1100c33f1e9ec4c4e.ctex"
+path.s3tc="res://.godot/imported/PH_old_military_crate_PH_old_military_crate_old_military_crate_diff.png-c26aaa9572c536a1100c33f1e9ec4c4e.s3tc.ctex"
+path.etc2="res://.godot/imported/PH_old_military_crate_PH_old_military_crate_old_military_crate_diff.png-c26aaa9572c536a1100c33f1e9ec4c4e.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "31f041a2b1f0fec481c69b7f7e997004"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/PH_old_military_crate_PH_old_military_crate_old_military_crate_diff.png"
-dest_files=["res://.godot/imported/PH_old_military_crate_PH_old_military_crate_old_military_crate_diff.png-c26aaa9572c536a1100c33f1e9ec4c4e.ctex"]
+dest_files=["res://.godot/imported/PH_old_military_crate_PH_old_military_crate_old_military_crate_diff.png-c26aaa9572c536a1100c33f1e9ec4c4e.s3tc.ctex", "res://.godot/imported/PH_old_military_crate_PH_old_military_crate_old_military_crate_diff.png-c26aaa9572c536a1100c33f1e9ec4c4e.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1

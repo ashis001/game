@@ -23,11 +23,11 @@ func _loop(n: String, bus: String) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new(); p.stream = w; p.bus = bus; p.volume_db = -80; add_child(p); return p
 func volumes() -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Sfx"), linear_to_db(maxf(Save.d.set.sfx, 0.0001))); AudioServer.set_bus_volume_db(AudioServer.get_bus_index("Music"), linear_to_db(maxf(Save.d.set.music, 0.0001)))
-func play(n: String, pos: Vector3, vol := 1.0, vary := 0.07) -> void:
+func play(n: String, pos: Vector3, vol := 1.0, vary := 0.07, pitch := 1.0) -> void:
 	var now := Time.get_ticks_msec()
 	if not _s.has(n) or now - _last.get(n, -999) < 35: return
 	_last[n] = now; var p := _pool[_i]; _i = (_i + 1) % _pool.size()
-	p.stream = _s[n]; p.global_position = pos; p.volume_db = linear_to_db(vol); p.pitch_scale = randf_range(1 - vary, 1 + vary); p.play()
+	p.stream = _s[n]; p.global_position = pos; p.volume_db = linear_to_db(vol); p.pitch_scale = pitch * randf_range(1 - vary, 1 + vary); p.play()
 func ui(n: String, vol := 0.8) -> void:
 	if not _s.has(n): return
 	var p := _ui[_u]; _u = (_u + 1) % _ui.size(); p.stream = _s[n]; p.volume_db = linear_to_db(vol); p.play()

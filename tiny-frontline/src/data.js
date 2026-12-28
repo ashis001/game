@@ -101,3 +101,56 @@ export function starsForLives(lives, maxLives) {
   if (ratio >= 0.5) return 2;
   return 1;
 }
+
+// Royal Blessings: after waves 1, 3, 5... the player picks one of three. They last for one battle.
+// rar: 0 common, 1 rare, 2 epic. tower: only offered once that tower is unlocked. max: how often it can be taken.
+export const BOONS = {
+  arrows:  { name: 'Sharp Arrows',   icon: '🏹', rar: 0, max: 3, tower: 'rifle',     desc: 'Archer Towers deal 25% more damage.', dmg: ['rifle', 0.25] },
+  powder:  { name: 'Hot Powder',     icon: '💣', rar: 0, max: 3, tower: 'artillery', desc: 'Cannons deal 25% more damage.', dmg: ['artillery', 0.25] },
+  frost:   { name: 'Bitter Cold',    icon: '❄️', rar: 0, max: 3, tower: 'emp',       desc: 'Frost Spires deal 40% more damage.', dmg: ['emp', 0.4] },
+  bolts:   { name: 'Heavy Bolts',    icon: '🎯', rar: 0, max: 3, tower: 'tank',      desc: 'Ballistas deal 25% more damage.', dmg: ['tank', 0.25] },
+  runes:   { name: 'Storm Runes',    icon: '🔮', rar: 0, max: 3, tower: 'sam',       desc: 'Arcane Spires deal 25% more damage.', dmg: ['sam', 0.25] },
+  cart:    { name: 'Treasure Cart',  icon: '💰', rar: 0, max: 9, desc: 'Gold arrives right now.', gold: true },
+  well:    { name: 'Healing Well',   icon: '❤️', rar: 0, max: 9, desc: 'Win back 5 lives.', lives: 5 },
+  eyes:    { name: 'Eagle Eyes',     icon: '🦅', rar: 0, max: 3, desc: 'Every tower sees 10% further.', add: ['range', 0.1] },
+  drums:   { name: 'War Drums',      icon: '🥁', rar: 1, max: 3, desc: 'Every tower attacks 15% faster.', add: ['rate', 0.15] },
+  tax:     { name: 'Royal Tax',      icon: '👑', rar: 1, max: 3, desc: 'Kills pay 25% more gold.', add: ['bounty', 0.25] },
+  masons:  { name: 'Cheap Stone',    icon: '🧱', rar: 1, max: 2, desc: 'Towers and upgrades cost 12% less.', cost: 0.88 },
+  stars:   { name: 'Falling Stars',  icon: '☄️', rar: 1, max: 2, desc: 'Meteor returns 35% sooner and hits a wider area.', meteor: true },
+  lucky:   { name: 'Lucky Strike',   icon: '🍀', rar: 1, max: 2, desc: '10% of hits deal triple damage.', add: ['crit', 0.1] },
+  builder: { name: 'Master Builder', icon: '🔨', rar: 1, max: 9, desc: 'Two of your towers level up for free.', free: 2 },
+  twin:    { name: 'Twin Arrows',    icon: '🎇', rar: 2, max: 2, tower: 'rifle',     desc: 'Archers shoot one more enemy with every volley.', add: ['multi', 1] },
+  fire:    { name: 'Burning Shells', icon: '🔥', rar: 2, max: 2, tower: 'artillery', desc: 'Cannonballs set enemies on fire.', add: ['burn', 0.5] },
+  deep:    { name: 'Deep Freeze',    icon: '🧊', rar: 2, max: 2, tower: 'emp',       desc: 'Frost pulses can freeze enemies solid.', add: ['freeze', 0.12] },
+  guard:   { name: 'Castle Guard',   icon: '🏰', rar: 2, max: 3, desc: 'Your castle shoots at enemies that come close.', add: ['castle', 1] },
+};
+export const BOON_ORDER = Object.keys(BOONS);
+export const RARITY = [{ name: 'Common', w: 60 }, { name: 'Rare', w: 30 }, { name: 'Epic', w: 10 }];
+export const PERFECT_GOLD = 12;   // bonus for a wave with no leaks, grows with the streak
+
+// Kingdom ranks: every battle, won or lost, earns honour. Each rank pays scrolls; some give the castle new colours.
+export const RANKS = [
+  { name: 'Squire', xp: 0 }, { name: 'Knight', xp: 120, scrolls: 2 }, { name: 'Captain', xp: 320, scrolls: 2, look: 'crimson' },
+  { name: 'Baron', xp: 640, scrolls: 3 }, { name: 'Count', xp: 1100, scrolls: 3, look: 'emerald' }, { name: 'Marquis', xp: 1750, scrolls: 4 },
+  { name: 'Duke', xp: 2600, scrolls: 4, look: 'violet' }, { name: 'Prince', xp: 3800, scrolls: 5 }, { name: 'King', xp: 5400, scrolls: 6, look: 'golden' },
+  { name: 'High King', xp: 7800, scrolls: 8 }, { name: 'Emperor', xp: 11000, scrolls: 10, look: 'midnight' },
+];
+export const CASTLE_LOOKS = {
+  royal:    { name: 'Royal Blue', a: 0x2f5fc4, b: 0xe7b53c }, crimson: { name: 'Crimson', a: 0xb7323a, b: 0xf0d9a8 },
+  emerald:  { name: 'Emerald', a: 0x1f8a5b, b: 0xe7b53c }, violet: { name: 'Violet', a: 0x7440b8, b: 0xd8dce6 },
+  golden:   { name: 'Golden', a: 0xd9a126, b: 0x8a2f2a }, midnight: { name: 'Midnight', a: 0x232a4d, b: 0x7fd7e8 },
+};
+
+// Daily gift: a seven-step road. A missed day never sends the player back.
+export const GIFTS = [1, 1, 2, 1, 2, 2, 5];
+export const DAILY_REWARD = 3;
+export const TASKS = [
+  { id: 'win',    text: 'Win 2 battles', n: 2 },
+  { id: 'kill',   text: 'Defeat 120 raiders', n: 120 },
+  { id: 'early',  text: 'Call 5 waves early', n: 5 },
+  { id: 'meteor', text: 'Hit raiders with 4 meteors', n: 4 },
+  { id: 'build',  text: 'Build 12 towers', n: 12 },
+  { id: 'up',     text: 'Upgrade towers 10 times', n: 10 },
+  { id: 'perfect', text: 'Finish 8 waves without a leak', n: 8 },
+  { id: 'boon',   text: 'Pick 6 blessings', n: 6 },
+];

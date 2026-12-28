@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bwwdf182457bd"
-path="res://.godot/imported/PH2_TrashCan_metal_trash_can_rust_diff_1k.jpg-bff1c33e1daf07788707ae5e0194b1de.ctex"
+path.s3tc="res://.godot/imported/PH2_TrashCan_metal_trash_can_rust_diff_1k.jpg-bff1c33e1daf07788707ae5e0194b1de.s3tc.ctex"
+path.etc2="res://.godot/imported/PH2_TrashCan_metal_trash_can_rust_diff_1k.jpg-bff1c33e1daf07788707ae5e0194b1de.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "faf4573b1e9f6124f5765c524f5132e5"
@@ -14,11 +16,11 @@ generator_parameters={
 [deps]
 
 source_file="res://models/PH2_TrashCan_metal_trash_can_rust_diff_1k.jpg"
-dest_files=["res://.godot/imported/PH2_TrashCan_metal_trash_can_rust_diff_1k.jpg-bff1c33e1daf07788707ae5e0194b1de.ctex"]
+dest_files=["res://.godot/imported/PH2_TrashCan_metal_trash_can_rust_diff_1k.jpg-bff1c33e1daf07788707ae5e0194b1de.s3tc.ctex", "res://.godot/imported/PH2_TrashCan_metal_trash_can_rust_diff_1k.jpg-bff1c33e1daf07788707ae5e0194b1de.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +41,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=512
 detect_3d/compress_to=1
