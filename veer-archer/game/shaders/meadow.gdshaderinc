@@ -1,0 +1,2 @@
+// the green of the meadow at a place: ground and grass use the same, so the blades grow out of it without an edge
+vec3 meadow(sampler2D noise, vec2 p){ vec4 n = texture(noise, p * 0.011); vec4 m = texture(noise, p * 0.047 + 0.3); float k = clamp((n.r - 0.5) * 1.5 + (m.g - 0.5) * 0.7 + 0.5, 0.0, 1.0); vec3 c = mix(vec3(0.046,0.082,0.030), vec3(0.118,0.158,0.048), k); vec4 d = texture(noise, p * 0.019 + 0.6); return mix(c, vec3(0.205,0.172,0.080), smoothstep(0.50, 0.78, d.g * 0.6 + n.b * 0.1 + d.r * 0.4) * 0.72); }
