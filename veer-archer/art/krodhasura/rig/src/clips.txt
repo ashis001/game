@@ -1,0 +1,1 @@
+Idle,Walk,Guard,MaceSmash,SwordSlash,Rage,BurningGrab,Hit,Yield
