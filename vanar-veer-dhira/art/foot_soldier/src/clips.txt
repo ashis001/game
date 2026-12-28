@@ -1,0 +1,1 @@
+Idle,Walk,Run,Guard,Strike,Hit,KnockBack,Yield,Cheer,Cut1,Cut2,Smash,Dash,Combo,Cross,Hit2
